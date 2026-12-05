@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Férias com amigos</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header class="top">
+        <div class="brand">
+            <button id="menu-open" class="icon-btn" type="button" aria-label="Abrir menu" aria-controls="drawer" aria-expanded="false">
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+            </button>
+            <h1 id="group-name">Férias com amigos</h1>
+            <span id="demo-badge" class="badge" hidden>demo</span>
+        </div>
+        <nav id="year-picker" class="year-picker" aria-label="Ano"></nav>
+        <div class="who">
+            <span id="who-avatar" class="avatar" aria-hidden="true"></span>
+            <span id="who-label">Ainda não entraste</span>
+            <button id="switch-person" class="link" type="button">Trocar</button>
+        </div>
+    </header>
+
+    <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+    <aside id="drawer" class="drawer" aria-label="Menu" aria-hidden="true">
+        <div class="drawer-head">
+            <span class="drawer-title">Menu</span>
+            <button id="menu-close" class="icon-btn" type="button" aria-label="Fechar menu">
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+            </button>
+        </div>
+        <nav class="drawer-nav">
+            <a href="#calendario" class="nav-link" data-page="calendario">
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>
+                <span>
+                    <strong>Calendário</strong>
+                    <small>Marca os teus dias e vê os do grupo</small>
+                </span>
+            </a>
+            <a href="#melhores" class="nav-link" data-page="melhores">
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="none"/></svg>
+                <span>
+                    <strong>Melhores datas</strong>
+                    <small>Onde todos (ou quase) podem ir</small>
+                </span>
+            </a>
+        </nav>
+        <button id="drawer-switch" class="drawer-switch ghost" type="button">Trocar de pessoa</button>
+    </aside>
+
+    <div id="message" class="message" hidden></div>
+
+    <main class="page">
+        <section id="page-melhores" class="best" aria-labelledby="best-title" hidden>
+            <div class="section-head">
+                <div>
+                    <h2 id="best-title">Melhores datas</h2>
+                    <p id="best-sub" class="sub"></p>
+                </div>
+                <div id="length-chips" class="chips" role="radiogroup" aria-label="Duração"></div>
+            </div>
+            <div id="window-list" class="best-cards"></div>
+        </section>
+
+        <section id="page-calendario" class="planner">
+            <h2 class="page-title">Calendário</h2>
+            <div class="toolbar">
+                <div class="tabs" role="tablist" aria-label="Vista">
+                    <button type="button" class="tab" role="tab" data-view="me" aria-selected="true">Os meus dias</button>
+                    <button type="button" class="tab" role="tab" data-view="group" aria-selected="false">Grupo</button>
+                </div>
+
+                <div id="me-tools" class="states" role="radiogroup" aria-label="Estado a marcar">
+                    <button type="button" class="state-btn s-marcado" data-state="marcado" aria-pressed="true">Férias marcadas</button>
+                    <button type="button" class="state-btn s-posso" data-state="posso" aria-pressed="false">Posso tirar</button>
+                    <button type="button" class="state-btn s-nao" data-state="nao" aria-pressed="false">Não posso</button>
+                    <button type="button" class="state-btn s-clear" data-state="" aria-pressed="false">Limpar</button>
+                </div>
+
+                <div id="group-legend" class="heat-legend" hidden>
+                    <span>Ninguém</span>
+                    <i class="heat-scale" aria-hidden="true"><b class="h1"></b><b class="h2"></b><b class="h3"></b><b class="h4"></b></i>
+                    <span>Todos podem</span>
+                </div>
+            </div>
+            <p id="tool-hint" class="sub hint">Escolhe um estado e clica ou arrasta sobre os dias.</p>
+            <div id="calendar" class="calendar"></div>
+        </section>
+    </main>
+
+    <dialog id="login-dialog" class="login">
+        <form id="login-form" method="dialog">
+            <h2>Quem és tu?</h2>
+            <div id="login-names" class="login-names" role="radiogroup" aria-label="Escolhe o teu nome"></div>
+            <label class="login-field">Password
+                <input id="login-password" type="password" autocomplete="current-password" required>
+            </label>
+            <p id="login-error" class="login-error" hidden></p>
+            <div class="login-actions">
+                <button id="login-cancel" type="button" class="ghost" hidden>Cancelar</button>
+                <button id="login-submit" type="submit">Entrar</button>
+            </div>
+        </form>
+        <details class="login-add">
+            <summary>Não estás na lista?</summary>
+            <form id="add-person-form" class="add-person">
+                <input id="add-person-name" type="text" maxlength="40" placeholder="O teu nome" autocomplete="off">
+                <button type="submit">Adicionar</button>
+            </form>
+            <p class="login-hint">A tua password fica a ser o teu nome.</p>
+        </details>
+    </dialog>
+
+    <script type="module" src="app.js"></script>
+</body>
+</html>

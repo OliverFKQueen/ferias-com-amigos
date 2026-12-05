@@ -1,0 +1,6 @@
+# Código do grupo e chaves: nunca publicar (o código dá acesso de escrita ao grupo).
+supabase/codigos.txt
+
+node_modules/
+.DS_Store
+Thumbs.db

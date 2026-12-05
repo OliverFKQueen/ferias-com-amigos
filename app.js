@@ -1,0 +1,1109 @@
+import { getGroup, login, addPerson, setDays, isDemo } from './api.js';
+import { rankWindows, dayAvailability, addDays, toIso } from './ranking.js';
+
+const POLL_MS = 60000;
+const MAX_SELECTION = 400;                                      // matches the guard in definir_dias
+const YEARS_AHEAD = 2;                                          // year picker: current year + 2
+const LENGTHS = [3, 5, 7, 10, 14];
+const MAX_CARDS = 9;
+const PAGES = ['calendario', 'melhores'];                      // hash routes; the first is the default
+const WEEKDAYS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];                       // Monday-first header
+const WEEKDAY_NAMES = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];     // indexed by getDay()
+const MONTH_SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const MONTH_LONG = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+
+const params = new URLSearchParams(location.search);
+const code = isDemo() ? 'demo' : (params.get('g') || '');
+const sessionKey = 'ferias.sessao.' + code;
+const savedSession = readSession();
+
+const state =
+{
+    group: { nome: '', pessoas: [], dias: [] },
+    me: savedSession.id,
+    // Kept so every write can be authenticated server-side; the password is just the person's name.
+    password: savedSession.senha,
+    loginChoice: '',                                            // person picked in the login dialog
+    active: 'marcado',
+    view: 'me',                                                 // 'me' (paint my days) or 'group' (heatmap)
+    year: defaultYear(),
+    length: 7,
+    page: pageFromHash(),
+    scrollTo: '',                                               // date to bring into view after switching page
+    drag: null,                                                 // { anchor, current } while selecting
+    highlight: null,                                            // { start, end } of the clicked suggestion
+    saving: false
+};
+
+const el =
+{
+    groupName: document.getElementById('group-name'),
+    demoBadge: document.getElementById('demo-badge'),
+    yearPicker: document.getElementById('year-picker'),
+    whoAvatar: document.getElementById('who-avatar'),
+    whoLabel: document.getElementById('who-label'),
+    switchPerson: document.getElementById('switch-person'),
+    message: document.getElementById('message'),
+    bestSub: document.getElementById('best-sub'),
+    lengthChips: document.getElementById('length-chips'),
+    windowList: document.getElementById('window-list'),
+    menuOpen: document.getElementById('menu-open'),
+    menuClose: document.getElementById('menu-close'),
+    drawer: document.getElementById('drawer'),
+    drawerBackdrop: document.getElementById('drawer-backdrop'),
+    drawerSwitch: document.getElementById('drawer-switch'),
+    pageCalendario: document.getElementById('page-calendario'),
+    pageMelhores: document.getElementById('page-melhores'),
+    meTools: document.getElementById('me-tools'),
+    groupLegend: document.getElementById('group-legend'),
+    toolHint: document.getElementById('tool-hint'),
+    calendar: document.getElementById('calendar'),
+    loginDialog: document.getElementById('login-dialog'),
+    loginForm: document.getElementById('login-form'),
+    loginNames: document.getElementById('login-names'),
+    loginPassword: document.getElementById('login-password'),
+    loginError: document.getElementById('login-error'),
+    loginCancel: document.getElementById('login-cancel'),
+    addForm: document.getElementById('add-person-form'),
+    addName: document.getElementById('add-person-name')
+};
+
+
+// #region Helpers
+
+// In the last month of the year there is little left to plan, so open on the next one.
+function defaultYear()
+{
+    const now = new Date();
+    const endOfYear = new Date(now.getFullYear(), 11, 31);
+    if (endOfYear - now < 31 * 86400000)
+    {
+        return now.getFullYear() + 1;
+    }
+    return now.getFullYear();
+}
+
+function todayIso()
+{
+    return toIso(new Date());
+}
+
+
+function firstOfMonth(year, monthIndex)
+{
+    return year + '-' + String(monthIndex + 1).padStart(2, '0') + '-01';
+}
+
+
+function lastOfMonth(year, monthIndex)
+{
+    return toIso(new Date(year, monthIndex + 1, 0));
+}
+
+
+function parseLocal(iso)
+{
+    const parts = iso.split('-');
+    return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+}
+
+
+// Built by hand: pt-PT Intl output varies between browsers ("qua." vs "quarta", "13/01" vs "13 jan").
+function formatDate(iso)
+{
+    const date = parseLocal(iso);
+    return WEEKDAY_NAMES[date.getDay()] + ', ' + date.getDate() + ' ' + MONTH_SHORT[date.getMonth()];
+}
+
+
+// "13 a 19 jan" or "29 jan a 4 fev".
+function formatRange(start, end)
+{
+    const a = parseLocal(start);
+    const b = parseLocal(end);
+    if (a.getMonth() === b.getMonth())
+    {
+        return a.getDate() + ' a ' + b.getDate() + ' ' + MONTH_SHORT[b.getMonth()];
+    }
+    return a.getDate() + ' ' + MONTH_SHORT[a.getMonth()] + ' a ' + b.getDate() + ' ' + MONTH_SHORT[b.getMonth()];
+}
+
+
+function namesOf(list)
+{
+    const names = [];
+    for (const p of list)
+    {
+        names.push(p.nome);
+    }
+    return names.join(', ');
+}
+
+
+function initials(name)
+{
+    return name.trim().slice(0, 2).toUpperCase();
+}
+
+
+function showMessage(text, kind)
+{
+    if (!text)
+    {
+        el.message.hidden = true;
+        return;
+    }
+    el.message.textContent = text;
+    el.message.className = 'message' + (kind === 'info' ? ' info' : '');
+    el.message.hidden = false;
+}
+
+
+// Rankable range: the shown year, never before today.
+function rangeForYear()
+{
+    const start = state.year + '-01-01';
+    const today = todayIso();
+    let from = start;
+    if (today > start)
+    {
+        from = today;
+    }
+    return { from: from, to: state.year + '-12-31' };
+}
+
+// #endregion
+
+
+// #region Data
+
+async function reload()
+{
+    try
+    {
+        state.group = await getGroup(code);
+        if (state.me && !findPerson(state.me))
+        {
+            logout();
+        }
+        render();
+        if (!state.me)
+        {
+            openLogin(false);
+        }
+    }
+    catch (error)
+    {
+        showMessage(error.message);
+    }
+}
+
+
+function findPerson(id)
+{
+    for (const p of state.group.pessoas)
+    {
+        if (p.id === id)
+        {
+            return p;
+        }
+    }
+    return null;
+}
+
+
+function readSession()
+{
+    try
+    {
+        const saved = JSON.parse(localStorage.getItem(sessionKey) || '{}');
+        return { id: saved.id || '', senha: saved.senha || '' };
+    }
+    catch (error)
+    {
+        return { id: '', senha: '' };
+    }
+}
+
+
+function saveSession(id, password)
+{
+    state.me = id;
+    state.password = password;
+    localStorage.setItem(sessionKey, JSON.stringify({ id: id, senha: password }));
+}
+
+
+function logout()
+{
+    state.me = '';
+    state.password = '';
+    localStorage.removeItem(sessionKey);
+}
+
+
+async function applySelection(dates)
+{
+    if (dates.length === 0)
+    {
+        return;
+    }
+    if (dates.length > MAX_SELECTION)
+    {
+        showMessage('Seleção demasiado grande (máximo ' + MAX_SELECTION + ' dias).');
+        return;
+    }
+
+    const estado = state.active || null;
+    applyLocally(state.me, dates, estado);
+    render();
+
+    state.saving = true;
+    try
+    {
+        await setDays(code, state.me, state.password, dates, estado);
+        showMessage('');
+    }
+    catch (error)
+    {
+        showMessage('Não foi possível guardar: ' + error.message);
+        if (error.message.startsWith('Password errada'))
+        {
+            logout();
+        }
+        await reload();
+    }
+    finally
+    {
+        state.saving = false;
+    }
+}
+
+
+// Optimistic update so the calendar reacts immediately; the server call follows.
+function applyLocally(personId, dates, estado)
+{
+    const set = new Set(dates);
+    const kept = [];
+    for (const d of state.group.dias)
+    {
+        if (d.pessoa_id === personId && set.has(d.data))
+        {
+            continue;
+        }
+        kept.push(d);
+    }
+    if (estado)
+    {
+        for (const date of dates)
+        {
+            kept.push({ pessoa_id: personId, data: date, estado: estado });
+        }
+    }
+    state.group.dias = kept;
+}
+
+// #endregion
+
+
+// #region Rendering
+
+function render()
+{
+    el.groupName.textContent = state.group.nome || 'Férias com amigos';
+    document.title = el.groupName.textContent;
+    renderPage();
+    renderWho();
+    renderYearPicker();
+    renderToolbar();
+    renderCalendar();
+    renderSuggestions();
+}
+
+
+function renderWho()
+{
+    const person = findPerson(state.me);
+    if (person)
+    {
+        el.whoAvatar.textContent = initials(person.nome);
+        el.whoAvatar.hidden = false;
+        el.whoLabel.textContent = person.nome;
+        el.switchPerson.textContent = 'Trocar';
+        return;
+    }
+    el.whoAvatar.hidden = true;
+    el.whoLabel.textContent = '';
+    el.switchPerson.textContent = 'Entrar';
+}
+
+
+function renderYearPicker()
+{
+    el.yearPicker.replaceChildren();
+    const current = new Date().getFullYear();
+    for (let year = current; year <= current + YEARS_AHEAD; year++)
+    {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'year-btn';
+        button.textContent = String(year);
+        button.setAttribute('aria-pressed', String(year === state.year));
+        button.addEventListener('click', () =>
+        {
+            state.year = year;
+            state.highlight = null;
+            render();
+        });
+        el.yearPicker.appendChild(button);
+    }
+}
+
+
+function renderToolbar()
+{
+    for (const tab of document.querySelectorAll('.tab'))
+    {
+        tab.setAttribute('aria-selected', String(tab.dataset.view === state.view));
+    }
+    const isMe = state.view === 'me';
+    el.meTools.hidden = !isMe;
+    el.groupLegend.hidden = isMe;
+    if (isMe)
+    {
+        el.toolHint.textContent = 'Escolhe um estado e clica ou arrasta sobre os dias.';
+    }
+    else
+    {
+        el.toolHint.textContent = 'Quanto mais escuro, mais amigos podem. Passa o rato por cima de um dia para ver quem.';
+    }
+    el.calendar.classList.toggle('view-group', !isMe);
+}
+
+
+function renderCalendar()
+{
+    const people = state.group.pessoas;
+    const myDays = new Map();
+    for (const d of state.group.dias)
+    {
+        if (d.pessoa_id === state.me)
+        {
+            myDays.set(d.data, d.estado);
+        }
+    }
+    const context =
+    {
+        people: people,
+        myDays: myDays,
+        availability: dayAvailability(people, state.group.dias),
+        today: todayIso()
+    };
+
+    el.calendar.replaceChildren();
+    for (let m = 0; m < 12; m++)
+    {
+        el.calendar.appendChild(renderMonth(m, context));
+    }
+    paintSelection();
+}
+
+
+function renderMonth(monthIndex, context)
+{
+    const firstDay = firstOfMonth(state.year, monthIndex);
+    const box = document.createElement('div');
+    box.className = 'month';
+    if (lastOfMonth(state.year, monthIndex) < context.today)
+    {
+        box.classList.add('past-month');
+    }
+
+    const title = document.createElement('h3');
+    title.textContent = MONTH_LONG[monthIndex];
+    box.appendChild(title);
+
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+    for (const name of WEEKDAYS)
+    {
+        const head = document.createElement('div');
+        head.className = 'dow';
+        head.textContent = name;
+        grid.appendChild(head);
+    }
+
+    // Monday-first offset: getDay() is 0 for Sunday.
+    const offset = (parseLocal(firstDay).getDay() + 6) % 7;
+    for (let i = 0; i < offset; i++)
+    {
+        const blank = document.createElement('div');
+        blank.className = 'blank';
+        grid.appendChild(blank);
+    }
+
+    const month = firstDay.slice(0, 7);
+    let date = firstDay;
+    while (date.slice(0, 7) === month)
+    {
+        grid.appendChild(renderDay(date, context));
+        date = addDays(date, 1);
+    }
+
+    box.appendChild(grid);
+    return box;
+}
+
+
+function renderDay(date, context)
+{
+    const cell = document.createElement('div');
+    cell.className = 'day';
+    cell.dataset.date = date;
+    cell.textContent = String(Number(date.slice(8)));
+
+    const weekdayIndex = parseLocal(date).getDay();
+    if (weekdayIndex === 0 || weekdayIndex === 6)
+    {
+        cell.classList.add('weekend');
+    }
+    if (date === context.today)
+    {
+        cell.classList.add('today');
+    }
+    if (date < context.today)
+    {
+        cell.classList.add('past');
+        return cell;
+    }
+    if (state.highlight && date >= state.highlight.start && date <= state.highlight.end)
+    {
+        cell.classList.add('in-window');
+    }
+
+    if (state.view === 'me')
+    {
+        const myState = context.myDays.get(date);
+        if (myState)
+        {
+            cell.classList.add('s-' + myState);
+        }
+        return cell;
+    }
+
+    decorateGroupDay(cell, date, context);
+    return cell;
+}
+
+
+// Heatmap: 5 buckets by share of friends who confirmed (marcado or posso).
+function decorateGroupDay(cell, date, context)
+{
+    const people = context.people;
+    const info = context.availability.get(date);
+    let confirmed = 0;
+    let blocked = 0;
+    if (info)
+    {
+        confirmed = info.marcado.length + info.posso.length;
+        blocked = info.nao.length;
+    }
+
+    let bucket = 0;
+    if (people.length > 0 && confirmed > 0)
+    {
+        const share = confirmed / people.length;
+        if (share >= 1)
+        {
+            bucket = 4;
+        }
+        else if (share >= 0.66)
+        {
+            bucket = 3;
+        }
+        else if (share >= 0.33)
+        {
+            bucket = 2;
+        }
+        else
+        {
+            bucket = 1;
+        }
+    }
+    cell.classList.add('h' + bucket);
+
+    if (blocked > 0)
+    {
+        cell.classList.add('has-no');
+    }
+    cell.title = buildTooltip(date, people, info, confirmed);
+}
+
+
+function buildTooltip(date, people, info, confirmed)
+{
+    const lines = [formatDate(date) + ' · ' + confirmed + ' de ' + people.length + ' podem'];
+    if (!info)
+    {
+        return lines.join('\n');
+    }
+    const groups =
+    [
+        ['Férias marcadas', info.marcado],
+        ['Podem tirar', info.posso],
+        ['Não podem', info.nao],
+        ['Sem resposta', info.unknown]
+    ];
+    for (const [label, list] of groups)
+    {
+        if (list.length > 0)
+        {
+            lines.push(label + ': ' + namesOf(list));
+        }
+    }
+    return lines.join('\n');
+}
+
+
+function renderLengthChips()
+{
+    el.lengthChips.replaceChildren();
+    for (const length of LENGTHS)
+    {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'chip';
+        chip.setAttribute('role', 'radio');
+        chip.setAttribute('aria-checked', String(length === state.length));
+        chip.textContent = length + ' dias';
+        chip.addEventListener('click', () =>
+        {
+            state.length = length;
+            state.highlight = null;
+            render();
+        });
+        el.lengthChips.appendChild(chip);
+    }
+}
+
+
+function renderSuggestions()
+{
+    renderLengthChips();
+    el.windowList.replaceChildren();
+
+    const people = state.group.pessoas;
+    const range = rangeForYear();
+    el.bestSub.textContent = 'Janelas de ' + state.length + ' dias em ' + state.year + ', ordenadas por quem pode ir.';
+
+    if (people.length === 0)
+    {
+        return;
+    }
+
+    const all = rankWindows(people, state.group.dias,
+    {
+        from: range.from,
+        to: range.to,
+        length: state.length,
+        distinct: true,
+        limit: MAX_CARDS
+    });
+
+    // A window nobody confirmed is not a suggestion, just noise.
+    const useful = [];
+    for (const w of all)
+    {
+        if (w.confirmedCount > 0)
+        {
+            useful.push(w);
+        }
+    }
+
+    if (useful.length === 0)
+    {
+        const empty = document.createElement('div');
+        empty.className = 'empty-card';
+        empty.textContent = 'Ainda ninguém marcou dias disponíveis em ' + state.year + '. Marca os teus em "Os meus dias" e as sugestões aparecem aqui.';
+        el.windowList.appendChild(empty);
+        return;
+    }
+
+    for (let i = 0; i < useful.length; i++)
+    {
+        el.windowList.appendChild(renderWindowCard(useful[i], i, people.length));
+    }
+}
+
+
+function renderWindowCard(w, rank, total)
+{
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'best-card';
+    if (state.highlight && state.highlight.start === w.start && state.highlight.end === w.end)
+    {
+        card.classList.add('active');
+    }
+    if (w.confirmedCount === total)
+    {
+        card.classList.add('perfect');
+    }
+
+    const top = document.createElement('div');
+    top.className = 'card-top';
+    const rankLabel = document.createElement('span');
+    rankLabel.className = 'rank';
+    rankLabel.textContent = '#' + (rank + 1);
+    const days = document.createElement('span');
+    days.className = 'weekdays';
+    days.textContent = WEEKDAY_NAMES[parseLocal(w.start).getDay()] + ' a ' + WEEKDAY_NAMES[parseLocal(w.end).getDay()];
+    top.appendChild(rankLabel);
+    top.appendChild(days);
+    card.appendChild(top);
+
+    const dates = document.createElement('div');
+    dates.className = 'card-dates';
+    dates.textContent = formatRange(w.start, w.end);
+    card.appendChild(dates);
+
+    const meter = document.createElement('div');
+    meter.className = 'meter';
+    const fill = document.createElement('i');
+    fill.style.width = Math.round(w.confirmedCount / total * 100) + '%';
+    meter.appendChild(fill);
+    card.appendChild(meter);
+
+    const count = document.createElement('div');
+    count.className = 'card-count';
+    if (w.confirmedCount === total)
+    {
+        count.textContent = 'Todos podem';
+    }
+    else
+    {
+        count.textContent = w.confirmedCount + ' de ' + total + ' podem';
+    }
+    card.appendChild(count);
+
+    if (w.missing.length > 0)
+    {
+        appendCardLine(card, 'card-no', 'Não podem: ' + namesOf(w.missing));
+    }
+    if (w.pending.length > 0)
+    {
+        appendCardLine(card, 'card-pending', w.pending.length + ' ainda sem resposta');
+        card.title = 'Sem resposta: ' + namesOf(w.pending);
+    }
+    appendCardLine(card, 'card-link', 'Ver no calendário');
+
+    card.addEventListener('click', () =>
+    {
+        state.highlight = { start: w.start, end: w.end };
+        state.view = 'group';
+        state.scrollTo = w.start;
+        location.hash = '#calendario';
+    });
+    return card;
+}
+
+
+function appendCardLine(card, className, text)
+{
+    const line = document.createElement('div');
+    line.className = className;
+    line.textContent = text;
+    card.appendChild(line);
+}
+
+// #endregion
+
+
+// #region Drag selection
+
+// Past days are never part of a selection.
+function dateRange(a, b)
+{
+    let from = a;
+    let to = b;
+    if (from > to)
+    {
+        from = b;
+        to = a;
+    }
+    const today = todayIso();
+    if (from < today)
+    {
+        from = today;
+    }
+    const dates = [];
+    let current = from;
+    while (current <= to && dates.length <= MAX_SELECTION)
+    {
+        dates.push(current);
+        current = addDays(current, 1);
+    }
+    return dates;
+}
+
+
+function paintSelection()
+{
+    let from = '';
+    let to = '';
+    if (state.drag)
+    {
+        from = state.drag.anchor < state.drag.current ? state.drag.anchor : state.drag.current;
+        to = state.drag.anchor < state.drag.current ? state.drag.current : state.drag.anchor;
+    }
+    for (const cell of el.calendar.querySelectorAll('.day:not(.past)'))
+    {
+        const inside = state.drag !== null && cell.dataset.date >= from && cell.dataset.date <= to;
+        cell.classList.toggle('selecting', inside);
+    }
+}
+
+
+function dayAtPoint(x, y)
+{
+    const target = document.elementFromPoint(x, y);
+    if (!target)
+    {
+        return null;
+    }
+    return target.closest('.day');
+}
+
+
+function onPointerDown(event)
+{
+    if (state.view !== 'me')
+    {
+        return;
+    }
+    const cell = event.target.closest('.day');
+    if (!cell || cell.classList.contains('past'))
+    {
+        return;
+    }
+    if (!state.me)
+    {
+        openLogin(false);
+        return;
+    }
+    event.preventDefault();
+    state.drag = { anchor: cell.dataset.date, current: cell.dataset.date };
+    paintSelection();
+}
+
+
+function onPointerMove(event)
+{
+    if (!state.drag)
+    {
+        return;
+    }
+    const cell = dayAtPoint(event.clientX, event.clientY);
+    if (!cell || cell.dataset.date === state.drag.current)
+    {
+        return;
+    }
+    state.drag.current = cell.dataset.date;
+    paintSelection();
+}
+
+
+function onPointerUp()
+{
+    if (!state.drag)
+    {
+        return;
+    }
+    const dates = dateRange(state.drag.anchor, state.drag.current);
+    state.drag = null;
+    applySelection(dates);
+}
+
+// #endregion
+
+
+// #region Navigation
+
+function pageFromHash()
+{
+    const name = location.hash.replace('#', '');
+    if (PAGES.includes(name))
+    {
+        return name;
+    }
+    return PAGES[0];
+}
+
+
+function renderPage()
+{
+    el.pageCalendario.hidden = state.page !== 'calendario';
+    el.pageMelhores.hidden = state.page !== 'melhores';
+    for (const link of document.querySelectorAll('.nav-link'))
+    {
+        const current = link.dataset.page === state.page;
+        link.classList.toggle('current', current);
+        if (current)
+        {
+            link.setAttribute('aria-current', 'page');
+        }
+        else
+        {
+            link.removeAttribute('aria-current');
+        }
+    }
+}
+
+
+function openDrawer()
+{
+    el.drawer.classList.add('open');
+    el.drawer.setAttribute('aria-hidden', 'false');
+    el.drawerBackdrop.hidden = false;
+    el.menuOpen.setAttribute('aria-expanded', 'true');
+    el.menuClose.focus();
+}
+
+
+function closeDrawer()
+{
+    el.drawer.classList.remove('open');
+    el.drawer.setAttribute('aria-hidden', 'true');
+    el.drawerBackdrop.hidden = true;
+    el.menuOpen.setAttribute('aria-expanded', 'false');
+}
+
+
+// Set by a suggestion card before it switches to the calendar page.
+function scrollToPendingDate()
+{
+    if (!state.scrollTo || state.page !== 'calendario')
+    {
+        return;
+    }
+    const cell = el.calendar.querySelector('.day[data-date="' + state.scrollTo + '"]');
+    state.scrollTo = '';
+    if (cell)
+    {
+        cell.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+}
+
+// #endregion
+
+
+// #region Login
+
+// cancellable: false on first entry (must pick someone), true when switching from an active session.
+function openLogin(cancellable)
+{
+    if (el.loginDialog.open)
+    {
+        return;
+    }
+    state.loginChoice = '';
+    el.loginPassword.value = '';
+    el.loginError.hidden = true;
+    el.loginCancel.hidden = !cancellable;
+    renderLoginNames();
+    el.loginDialog.showModal();
+}
+
+
+function renderLoginNames()
+{
+    el.loginNames.replaceChildren();
+    for (const person of state.group.pessoas)
+    {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'name-btn';
+        button.setAttribute('role', 'radio');
+        button.setAttribute('aria-checked', String(person.id === state.loginChoice));
+        button.textContent = person.nome;
+        button.addEventListener('click', () =>
+        {
+            state.loginChoice = person.id;
+            renderLoginNames();
+            el.loginPassword.focus();
+        });
+        el.loginNames.appendChild(button);
+    }
+}
+
+
+function showLoginError(text)
+{
+    el.loginError.textContent = text;
+    el.loginError.hidden = false;
+}
+
+
+async function onLoginSubmit(event)
+{
+    event.preventDefault();
+    if (!state.loginChoice)
+    {
+        showLoginError('Escolhe o teu nome.');
+        return;
+    }
+    const password = el.loginPassword.value;
+    try
+    {
+        const ok = await login(code, state.loginChoice, password);
+        if (!ok)
+        {
+            showLoginError('Password errada.');
+            el.loginPassword.select();
+            return;
+        }
+        saveSession(state.loginChoice, password);
+        el.loginDialog.close();
+        showMessage('');
+        render();
+    }
+    catch (error)
+    {
+        showLoginError(error.message);
+    }
+}
+
+
+async function onAddPerson(event)
+{
+    event.preventDefault();
+    const name = el.addName.value.trim();
+    if (!name)
+    {
+        return;
+    }
+    try
+    {
+        const id = await addPerson(code, name);
+        saveSession(id, name);
+        el.addName.value = '';
+        el.loginDialog.close();
+        showMessage('');
+        await reload();
+    }
+    catch (error)
+    {
+        showLoginError(error.message);
+    }
+}
+
+// #endregion
+
+
+// #region Events
+
+function bindEvents()
+{
+    el.calendar.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', () =>
+    {
+        state.drag = null;
+        paintSelection();
+    });
+
+    for (const button of document.querySelectorAll('.state-btn'))
+    {
+        button.addEventListener('click', () =>
+        {
+            state.active = button.dataset.state;
+            for (const other of document.querySelectorAll('.state-btn'))
+            {
+                other.setAttribute('aria-pressed', String(other === button));
+            }
+        });
+    }
+
+    for (const tab of document.querySelectorAll('.tab'))
+    {
+        tab.addEventListener('click', () =>
+        {
+            state.view = tab.dataset.view;
+            render();
+        });
+    }
+
+    el.menuOpen.addEventListener('click', openDrawer);
+    el.menuClose.addEventListener('click', closeDrawer);
+    el.drawerBackdrop.addEventListener('click', closeDrawer);
+    for (const link of document.querySelectorAll('.nav-link'))
+    {
+        link.addEventListener('click', closeDrawer);
+    }
+    el.drawerSwitch.addEventListener('click', () =>
+    {
+        closeDrawer();
+        openLogin(Boolean(state.me));
+    });
+    document.addEventListener('keydown', (event) =>
+    {
+        if (event.key === 'Escape' && el.drawer.classList.contains('open'))
+        {
+            closeDrawer();
+        }
+    });
+    window.addEventListener('hashchange', () =>
+    {
+        state.page = pageFromHash();
+        render();
+        window.scrollTo(0, 0);
+        scrollToPendingDate();
+    });
+
+    el.switchPerson.addEventListener('click', () =>
+    {
+        openLogin(Boolean(state.me));
+    });
+    el.loginForm.addEventListener('submit', onLoginSubmit);
+    el.addForm.addEventListener('submit', onAddPerson);
+    el.loginCancel.addEventListener('click', () =>
+    {
+        el.loginDialog.close();
+    });
+    // Escape must not dismiss the dialog while nobody is logged in.
+    el.loginDialog.addEventListener('cancel', (event) =>
+    {
+        if (!state.me)
+        {
+            event.preventDefault();
+        }
+    });
+
+    setInterval(() =>
+    {
+        if (!state.drag && !state.saving && document.visibilityState === 'visible')
+        {
+            reload();
+        }
+    }, POLL_MS);
+}
+
+// #endregion
+
+
+function init()
+{
+    el.demoBadge.hidden = !isDemo();
+    bindEvents();
+
+    if (!code)
+    {
+        showMessage('Falta o código do grupo no link (…/?g=CODIGO). Pede o link a quem criou o grupo.');
+        render();
+        return;
+    }
+    reload();
+}
+
+init();
