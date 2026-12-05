@@ -1,5 +1,6 @@
 import { getGroup, login, addPerson, setDays, isDemo } from './api.js';
 import { rankWindows, dayAvailability, addDays, toIso } from './ranking.js';
+import { portugueseHolidays } from './holidays.js';
 
 const POLL_MS = 60000;
 const MAX_SELECTION = 400;                                      // matches the guard in definir_dias
@@ -397,7 +398,8 @@ function renderCalendar()
         people: people,
         myDays: myDays,
         availability: dayAvailability(people, state.group.dias),
-        today: todayIso()
+        today: todayIso(),
+        holidays: portugueseHolidays(state.year)
     };
 
     el.calendar.replaceChildren();
@@ -425,11 +427,11 @@ function renderMonth(monthIndex, context)
 
     const grid = document.createElement('div');
     grid.className = 'grid';
-    for (const name of WEEKDAYS)
+    for (let i = 0; i < WEEKDAYS.length; i++)
     {
         const head = document.createElement('div');
-        head.className = 'dow';
-        head.textContent = name;
+        head.className = i >= 5 ? 'dow weekend-dow' : 'dow';
+        head.textContent = WEEKDAYS[i];
         grid.appendChild(head);
     }
 
@@ -470,6 +472,13 @@ function renderDay(date, context)
     if (date === context.today)
     {
         cell.classList.add('today');
+    }
+    const holiday = context.holidays.get(date);
+    if (holiday)
+    {
+        cell.classList.add(holiday.optional ? 'holiday-optional' : 'holiday');
+        cell.dataset.holiday = holiday.optional ? holiday.name + ' (facultativo)' : holiday.name;
+        cell.title = cell.dataset.holiday;
     }
     if (date < context.today)
     {
@@ -537,6 +546,10 @@ function decorateGroupDay(cell, date, context)
         cell.classList.add('has-no');
     }
     cell.title = buildTooltip(date, people, info, confirmed);
+    if (cell.dataset.holiday)
+    {
+        cell.title = cell.dataset.holiday + '\n' + cell.title;
+    }
 }
 
 

@@ -24,6 +24,10 @@
     --h4: #047857;
 
     --past: #f4f4f5;
+    --weekend: #e6e9f2;
+    --weekend-ink: #4b5577;
+    --holiday: #f59e0b;
+    --holiday-optional: #fcd9a0;
     --past-ink: #d4d4d8;
     --focus: #f59e0b;
     --radius: 16px;
@@ -606,9 +610,40 @@ input
     box-shadow: inset 0 0 0 2px rgba(17, 17, 19, 0.2);
 }
 
+/* Weekends: a slightly cooler tint so they stand out without competing with the state colours. */
 .day.weekend
 {
-    color: var(--muted);
+    background: var(--weekend);
+    color: var(--weekend-ink);
+}
+
+.dow.weekend-dow
+{
+    color: var(--weekend-ink);
+}
+
+/* Holidays: amber corner; Carnaval (optional) gets a lighter one. Survives every state colour. */
+.day.holiday::before, .day.holiday-optional::before
+{
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    border-top: 11px solid var(--holiday);
+    border-right: 11px solid transparent;
+    border-top-left-radius: 9px;
+}
+
+.day.holiday-optional::before
+{
+    border-top-color: var(--holiday-optional);
+}
+
+.day.holiday
+{
+    font-weight: 700;
 }
 
 .day.past
@@ -977,4 +1012,68 @@ input
 .card-link::after
 {
     content: " \2192";
+}
+
+
+/* Calendar legend (weekends and holidays) */
+
+.hint-row
+{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 24px;
+    margin: 12px 0 18px;
+}
+
+.hint-row .hint
+{
+    margin: 0;
+}
+
+.cal-legend
+{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+
+.cal-legend span
+{
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.lg
+{
+    position: relative;
+    width: 16px;
+    height: 16px;
+    border-radius: 5px;
+    background: var(--h0);
+    overflow: hidden;
+}
+
+.lg-weekend
+{
+    background: var(--weekend);
+}
+
+.lg-holiday::before, .lg-holiday-optional::before
+{
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-top: 9px solid var(--holiday);
+    border-right: 9px solid transparent;
+}
+
+.lg-holiday-optional::before
+{
+    border-top-color: var(--holiday-optional);
 }
