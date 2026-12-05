@@ -40,6 +40,13 @@
                     <small>Marca os teus dias e vê os do grupo</small>
                 </span>
             </a>
+            <a href="#todos" class="nav-link" data-page="todos">
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/><path d="M9 4v16M15 4v16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none" opacity="0.5"/></svg>
+                <span>
+                    <strong>Todos</strong>
+                    <small>O que cada pessoa marcou, com filtros</small>
+                </span>
+            </a>
             <a href="#melhores" class="nav-link" data-page="melhores">
                 <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="none"/></svg>
                 <span>
@@ -63,6 +70,43 @@
                 <div id="length-chips" class="chips" role="radiogroup" aria-label="Duração"></div>
             </div>
             <div id="window-list" class="best-cards"></div>
+        </section>
+
+        <section id="page-todos" class="all" aria-labelledby="all-title" hidden>
+            <h2 id="all-title" class="page-title">Todos</h2>
+
+            <div class="filters">
+                <div class="filter">
+                    <span class="filter-label">Mês</span>
+                    <div class="month-nav">
+                        <button id="all-prev" class="icon-btn small" type="button" aria-label="Mês anterior">&lsaquo;</button>
+                        <div id="all-months" class="month-pills" role="radiogroup" aria-label="Mês"></div>
+                        <button id="all-next" class="icon-btn small" type="button" aria-label="Mês seguinte">&rsaquo;</button>
+                    </div>
+                </div>
+                <div class="filter">
+                    <span class="filter-label">Estado</span>
+                    <div id="all-states" class="chips"></div>
+                </div>
+                <div class="filter">
+                    <span class="filter-label">Pessoas
+                        <button id="all-people-all" class="link" type="button">todas</button>
+                        <button id="all-people-none" class="link" type="button">nenhuma</button>
+                    </span>
+                    <div id="all-people" class="chips"></div>
+                </div>
+            </div>
+
+            <div class="all-scroll">
+                <table id="all-grid" class="all-grid"></table>
+            </div>
+            <div class="cal-legend all-legend">
+                <span><i class="sw-cell s-marcado"></i>Férias marcadas</span>
+                <span><i class="sw-cell s-posso"></i>Posso tirar</span>
+                <span><i class="sw-cell s-nao"></i>Não posso</span>
+                <span><i class="lg lg-weekend"></i>Fim de semana</span>
+                <span><i class="lg lg-holiday"></i>Feriado</span>
+            </div>
         </section>
 
         <section id="page-calendario" class="planner">
