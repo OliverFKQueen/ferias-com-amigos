@@ -1,12 +1,14 @@
 import { getGroup, login, addPerson, setDays, isDemo } from './api.js';
 import { rankWindows, dayAvailability, addDays, toIso } from './ranking.js';
+import { portugueseHolidays } from './holidays.js';
 
 const POLL_MS = 60000;
 const MAX_SELECTION = 400;                                      // matches the guard in definir_dias
 const YEARS_AHEAD = 2;                                          // year picker: current year + 2
 const LENGTHS = [3, 5, 7, 10, 14];
 const MAX_CARDS = 9;
-const PAGES = ['calendario', 'melhores'];                      // hash routes; the first is the default
+const PAGES = ['calendario', 'todos', 'melhores'];             // hash routes; the first is the default
+const STATE_LABELS = { marcado: 'Férias marcadas', posso: 'Posso tirar', nao: 'Não posso' };
 const WEEKDAYS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];                       // Monday-first header
 const WEEKDAY_NAMES = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];     // indexed by getDay()
 const MONTH_SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -30,6 +32,10 @@ const state =
     length: 7,
     page: pageFromHash(),
     scrollTo: '',                                               // date to bring into view after switching page
+    // "Todos" page filters. Hidden people are stored (not shown ones) so newcomers appear by default.
+    allMonth: defaultMonth(defaultYear()),
+    allStates: new Set(['marcado', 'posso', 'nao']),
+    allHiddenPeople: new Set(),
     drag: null,                                                 // { anchor, current } while selecting
     highlight: null,                                            // { start, end } of the clicked suggestion
     saving: false
@@ -54,6 +60,11 @@ const el =
     drawerSwitch: document.getElementById('drawer-switch'),
     pageCalendario: document.getElementById('page-calendario'),
     pageMelhores: document.getElementById('page-melhores'),
+    pageTodos: document.getElementById('page-todos'),
+    allMonths: document.getElementById('all-months'),
+    allStates: document.getElementById('all-states'),
+    allPeople: document.getElementById('all-people'),
+    allGrid: document.getElementById('all-grid'),
     meTools: document.getElementById('me-tools'),
     groupLegend: document.getElementById('group-legend'),
     toolHint: document.getElementById('tool-hint'),
@@ -70,6 +81,18 @@ const el =
 
 
 // #region Helpers
+
+// "Todos" page opens on the current month when showing the current year, otherwise on January.
+function defaultMonth(year)
+{
+    const now = new Date();
+    if (year === now.getFullYear())
+    {
+        return now.getMonth();
+    }
+    return 0;
+}
+
 
 // In the last month of the year there is little left to plan, so open on the next one.
 function defaultYear()
@@ -318,6 +341,7 @@ function render()
     renderToolbar();
     renderCalendar();
     renderSuggestions();
+    renderAll();
 }
 
 
@@ -353,6 +377,7 @@ function renderYearPicker()
         {
             state.year = year;
             state.highlight = null;
+            state.allMonth = defaultMonth(year);
             render();
         });
         el.yearPicker.appendChild(button);
@@ -397,7 +422,8 @@ function renderCalendar()
         people: people,
         myDays: myDays,
         availability: dayAvailability(people, state.group.dias),
-        today: todayIso()
+        today: todayIso(),
+        holidays: portugueseHolidays(state.year)
     };
 
     el.calendar.replaceChildren();
@@ -425,11 +451,11 @@ function renderMonth(monthIndex, context)
 
     const grid = document.createElement('div');
     grid.className = 'grid';
-    for (const name of WEEKDAYS)
+    for (let i = 0; i < WEEKDAYS.length; i++)
     {
         const head = document.createElement('div');
-        head.className = 'dow';
-        head.textContent = name;
+        head.className = i >= 5 ? 'dow weekend-dow' : 'dow';
+        head.textContent = WEEKDAYS[i];
         grid.appendChild(head);
     }
 
@@ -470,6 +496,13 @@ function renderDay(date, context)
     if (date === context.today)
     {
         cell.classList.add('today');
+    }
+    const holiday = context.holidays.get(date);
+    if (holiday)
+    {
+        cell.classList.add(holiday.optional ? 'holiday-optional' : 'holiday');
+        cell.dataset.holiday = holiday.optional ? holiday.name + ' (facultativo)' : holiday.name;
+        cell.title = cell.dataset.holiday;
     }
     if (date < context.today)
     {
@@ -537,6 +570,10 @@ function decorateGroupDay(cell, date, context)
         cell.classList.add('has-no');
     }
     cell.title = buildTooltip(date, people, info, confirmed);
+    if (cell.dataset.holiday)
+    {
+        cell.title = cell.dataset.holiday + '\n' + cell.title;
+    }
 }
 
 
@@ -719,6 +756,276 @@ function appendCardLine(card, className, text)
 // #endregion
 
 
+// #region Todos (people x days grid)
+
+function renderAll()
+{
+    renderAllMonths();
+    renderAllStates();
+    renderAllPeople();
+    renderAllGrid();
+}
+
+
+function makeChip(label, checked, onClick, extraClass)
+{
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = extraClass ? 'chip ' + extraClass : 'chip';
+    chip.setAttribute('aria-pressed', String(checked));
+    chip.textContent = label;
+    chip.addEventListener('click', onClick);
+    return chip;
+}
+
+
+function renderAllMonths()
+{
+    el.allMonths.replaceChildren();
+    for (let m = 0; m < 12; m++)
+    {
+        const pill = makeChip(MONTH_SHORT[m], m === state.allMonth, () =>
+        {
+            state.allMonth = m;
+            renderAll();
+        }, 'month-pill');
+        pill.setAttribute('role', 'radio');
+        pill.setAttribute('aria-checked', String(m === state.allMonth));
+        el.allMonths.appendChild(pill);
+    }
+}
+
+
+function renderAllStates()
+{
+    el.allStates.replaceChildren();
+    for (const key of Object.keys(STATE_LABELS))
+    {
+        el.allStates.appendChild(makeChip(STATE_LABELS[key], state.allStates.has(key), () =>
+        {
+            if (state.allStates.has(key))
+            {
+                state.allStates.delete(key);
+            }
+            else
+            {
+                state.allStates.add(key);
+            }
+            renderAll();
+        }, 'state-chip s-' + key));
+    }
+}
+
+
+function renderAllPeople()
+{
+    el.allPeople.replaceChildren();
+    for (const person of state.group.pessoas)
+    {
+        el.allPeople.appendChild(makeChip(person.nome, !state.allHiddenPeople.has(person.id), () =>
+        {
+            if (state.allHiddenPeople.has(person.id))
+            {
+                state.allHiddenPeople.delete(person.id);
+            }
+            else
+            {
+                state.allHiddenPeople.add(person.id);
+            }
+            renderAll();
+        }));
+    }
+}
+
+
+function visiblePeople()
+{
+    const list = [];
+    for (const person of state.group.pessoas)
+    {
+        if (!state.allHiddenPeople.has(person.id))
+        {
+            list.push(person);
+        }
+    }
+    return list;
+}
+
+
+function renderAllGrid()
+{
+    const grid = el.allGrid;
+    grid.replaceChildren();
+
+    const people = visiblePeople();
+    const index = new Map();
+    for (const d of state.group.dias)
+    {
+        index.set(d.pessoa_id + '|' + d.data, d.estado);
+    }
+    const holidays = portugueseHolidays(state.year);
+    const today = todayIso();
+    const dates = [];
+    let date = firstOfMonth(state.year, state.allMonth);
+    const month = date.slice(0, 7);
+    while (date.slice(0, 7) === month)
+    {
+        dates.push(date);
+        date = addDays(date, 1);
+    }
+
+    // Per-column classes shared by every row of that day.
+    const columnClass = [];
+    for (const d of dates)
+    {
+        const classes = [];
+        const weekday = parseLocal(d).getDay();
+        if (weekday === 0 || weekday === 6)
+        {
+            classes.push('weekend');
+        }
+        if (holidays.has(d))
+        {
+            classes.push(holidays.get(d).optional ? 'holiday-optional' : 'holiday');
+        }
+        if (d < today)
+        {
+            classes.push('past');
+        }
+        if (d === today)
+        {
+            classes.push('today');
+        }
+        columnClass.push(classes.join(' '));
+    }
+
+    grid.appendChild(buildAllHead(dates, columnClass, holidays));
+
+    const body = document.createElement('tbody');
+    if (people.length === 0)
+    {
+        const row = document.createElement('tr');
+        const cell = document.createElement('td');
+        cell.colSpan = dates.length + 1;
+        cell.className = 'all-empty';
+        cell.textContent = 'Nenhuma pessoa selecionada.';
+        row.appendChild(cell);
+        body.appendChild(row);
+        grid.appendChild(body);
+        return;
+    }
+
+    for (const person of people)
+    {
+        body.appendChild(buildAllRow(person, dates, columnClass, index));
+    }
+    grid.appendChild(body);
+    grid.appendChild(buildAllFoot(people, dates, columnClass, index));
+}
+
+
+function buildAllHead(dates, columnClass, holidays)
+{
+    const head = document.createElement('thead');
+    const row = document.createElement('tr');
+    const corner = document.createElement('th');
+    corner.className = 'name-col';
+    corner.textContent = MONTH_LONG[state.allMonth] + ' ' + state.year;
+    row.appendChild(corner);
+
+    for (let i = 0; i < dates.length; i++)
+    {
+        const th = document.createElement('th');
+        th.className = 'day-col ' + columnClass[i];
+        const weekday = parseLocal(dates[i]).getDay();
+        const letter = document.createElement('small');
+        letter.textContent = WEEKDAYS[(weekday + 6) % 7];
+        th.appendChild(letter);
+        th.appendChild(document.createTextNode(String(Number(dates[i].slice(8)))));
+        if (holidays.has(dates[i]))
+        {
+            th.title = holidays.get(dates[i]).name;
+        }
+        row.appendChild(th);
+    }
+    head.appendChild(row);
+    return head;
+}
+
+
+function buildAllRow(person, dates, columnClass, index)
+{
+    const row = document.createElement('tr');
+    if (person.id === state.me)
+    {
+        row.className = 'me';
+    }
+    const name = document.createElement('th');
+    name.className = 'name-col';
+    name.scope = 'row';
+    name.textContent = person.nome;
+    row.appendChild(name);
+
+    for (let i = 0; i < dates.length; i++)
+    {
+        const cell = document.createElement('td');
+        cell.className = 'cell ' + columnClass[i];
+        const estado = index.get(person.id + '|' + dates[i]);
+        if (estado && state.allStates.has(estado))
+        {
+            cell.classList.add('s-' + estado);
+            cell.title = person.nome + ' · ' + formatDate(dates[i]) + ' · ' + STATE_LABELS[estado];
+        }
+        row.appendChild(cell);
+    }
+    return row;
+}
+
+
+// Summary row: how many of the selected people can go (marcado or posso), independent of the state filter.
+function buildAllFoot(people, dates, columnClass, index)
+{
+    const foot = document.createElement('tfoot');
+    const row = document.createElement('tr');
+    const label = document.createElement('th');
+    label.className = 'name-col';
+    label.scope = 'row';
+    label.textContent = 'Podem';
+    row.appendChild(label);
+
+    for (let i = 0; i < dates.length; i++)
+    {
+        let count = 0;
+        for (const person of people)
+        {
+            const estado = index.get(person.id + '|' + dates[i]);
+            if (estado === 'marcado' || estado === 'posso')
+            {
+                count++;
+            }
+        }
+        const cell = document.createElement('td');
+        cell.className = 'sum ' + columnClass[i];
+        if (count === people.length)
+        {
+            cell.classList.add('all-can');
+            cell.textContent = '✓';
+            cell.title = 'Todos os selecionados podem';
+        }
+        else if (count > 0)
+        {
+            cell.textContent = String(count);
+            cell.title = count + ' de ' + people.length + ' podem';
+        }
+        row.appendChild(cell);
+    }
+    foot.appendChild(row);
+    return foot;
+}
+
+// #endregion
+
+
 // #region Drag selection
 
 // Past days are never part of a selection.
@@ -844,6 +1151,7 @@ function renderPage()
 {
     el.pageCalendario.hidden = state.page !== 'calendario';
     el.pageMelhores.hidden = state.page !== 'melhores';
+    el.pageTodos.hidden = state.page !== 'todos';
     for (const link of document.querySelectorAll('.nav-link'))
     {
         const current = link.dataset.page === state.page;
@@ -1033,6 +1341,30 @@ function bindEvents()
             render();
         });
     }
+
+    document.getElementById('all-prev').addEventListener('click', () =>
+    {
+        state.allMonth = (state.allMonth + 11) % 12;
+        renderAll();
+    });
+    document.getElementById('all-next').addEventListener('click', () =>
+    {
+        state.allMonth = (state.allMonth + 1) % 12;
+        renderAll();
+    });
+    document.getElementById('all-people-all').addEventListener('click', () =>
+    {
+        state.allHiddenPeople.clear();
+        renderAll();
+    });
+    document.getElementById('all-people-none').addEventListener('click', () =>
+    {
+        for (const person of state.group.pessoas)
+        {
+            state.allHiddenPeople.add(person.id);
+        }
+        renderAll();
+    });
 
     el.menuOpen.addEventListener('click', openDrawer);
     el.menuClose.addEventListener('click', closeDrawer);
