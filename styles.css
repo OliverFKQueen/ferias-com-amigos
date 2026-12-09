@@ -24,6 +24,10 @@
     --h4: #047857;
 
     --past: #f4f4f5;
+    --weekend: #e6e9f2;
+    --weekend-ink: #4b5577;
+    --holiday: #f59e0b;
+    --holiday-optional: #fcd9a0;
     --past-ink: #d4d4d8;
     --focus: #f59e0b;
     --radius: 16px;
@@ -606,9 +610,40 @@ input
     box-shadow: inset 0 0 0 2px rgba(17, 17, 19, 0.2);
 }
 
+/* Weekends: a slightly cooler tint so they stand out without competing with the state colours. */
 .day.weekend
 {
-    color: var(--muted);
+    background: var(--weekend);
+    color: var(--weekend-ink);
+}
+
+.dow.weekend-dow
+{
+    color: var(--weekend-ink);
+}
+
+/* Holidays: amber corner; Carnaval (optional) gets a lighter one. Survives every state colour. */
+.day.holiday::before, .day.holiday-optional::before
+{
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    border-top: 11px solid var(--holiday);
+    border-right: 11px solid transparent;
+    border-top-left-radius: 9px;
+}
+
+.day.holiday-optional::before
+{
+    border-top-color: var(--holiday-optional);
+}
+
+.day.holiday
+{
+    font-weight: 700;
 }
 
 .day.past
@@ -977,4 +1012,342 @@ input
 .card-link::after
 {
     content: " \2192";
+}
+
+
+/* Calendar legend (weekends and holidays) */
+
+.hint-row
+{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 24px;
+    margin: 12px 0 18px;
+}
+
+.hint-row .hint
+{
+    margin: 0;
+}
+
+.cal-legend
+{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+
+.cal-legend span
+{
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.lg
+{
+    position: relative;
+    width: 16px;
+    height: 16px;
+    border-radius: 5px;
+    background: var(--h0);
+    overflow: hidden;
+}
+
+.lg-weekend
+{
+    background: var(--weekend);
+}
+
+.lg-holiday::before, .lg-holiday-optional::before
+{
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-top: 9px solid var(--holiday);
+    border-right: 9px solid transparent;
+}
+
+.lg-holiday-optional::before
+{
+    border-top-color: var(--holiday-optional);
+}
+
+
+/* Todos page: filters */
+
+.filters
+{
+    display: grid;
+    gap: 14px;
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+    margin-bottom: 20px;
+}
+
+.filter
+{
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+}
+
+.filter-label
+{
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 6px;
+}
+
+.filter-label .link
+{
+    font-size: 0.75rem;
+    font-weight: 400;
+    padding: 0;
+}
+
+.chip[aria-pressed="true"]
+{
+    background: var(--ink);
+    color: #fff;
+    box-shadow: none;
+}
+
+.state-chip
+{
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.state-chip::before
+{
+    content: "";
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+}
+
+.state-chip.s-marcado::before { background: var(--marcado); }
+.state-chip.s-posso::before   { background: var(--posso); }
+.state-chip.s-nao::before     { background: var(--nao); box-shadow: inset 0 0 0 1px #fca5a5; }
+
+.month-nav
+{
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.icon-btn.small
+{
+    width: 30px;
+    height: 30px;
+    font-size: 1.1rem;
+}
+
+.month-pills
+{
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.month-pill
+{
+    padding: 6px 11px;
+    text-transform: capitalize;
+}
+
+
+/* Todos page: people x days grid */
+
+.all-scroll
+{
+    overflow-x: auto;
+    background: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+
+.all-grid
+{
+    border-collapse: separate;
+    border-spacing: 2px;
+    padding: 10px;
+    font-variant-numeric: tabular-nums;
+    min-width: 100%;
+}
+
+.all-grid th, .all-grid td
+{
+    padding: 0;
+    text-align: center;
+}
+
+.all-grid .name-col
+{
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: var(--surface);
+    text-align: left;
+    padding: 0 14px 0 6px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    white-space: nowrap;
+    min-width: 96px;
+}
+
+.all-grid thead .name-col
+{
+    font-size: 0.8rem;
+    font-weight: 650;
+}
+
+.all-grid tr.me .name-col
+{
+    font-weight: 700;
+    color: var(--accent);
+}
+
+.all-grid .day-col
+{
+    position: relative;
+    min-width: 28px;
+    height: 40px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    border-radius: 7px;
+    overflow: hidden;
+}
+
+.all-grid .day-col small
+{
+    display: block;
+    font-size: 0.62rem;
+    font-weight: 600;
+    color: var(--faint);
+}
+
+.all-grid .day-col.weekend
+{
+    background: var(--weekend);
+    color: var(--weekend-ink);
+}
+
+.all-grid .day-col.today
+{
+    box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.all-grid .cell
+{
+    position: relative;
+    height: 26px;
+    border-radius: 6px;
+    background: var(--h0);
+    overflow: hidden;
+}
+
+.all-grid .cell.weekend
+{
+    background: var(--weekend);
+}
+
+.all-grid .cell.s-marcado { background: var(--marcado); }
+.all-grid .cell.s-posso   { background: var(--posso); }
+.all-grid .cell.s-nao     { background: var(--nao); box-shadow: inset 0 0 0 1px #fca5a5; }
+
+.all-grid .past
+{
+    opacity: 0.35;
+}
+
+.all-grid .day-col.holiday::before, .all-grid .day-col.holiday-optional::before
+{
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-top: 9px solid var(--holiday);
+    border-right: 9px solid transparent;
+}
+
+.all-grid .day-col.holiday-optional::before
+{
+    border-top-color: var(--holiday-optional);
+}
+
+.all-grid tbody tr:hover .name-col
+{
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.all-grid tfoot .name-col
+{
+    font-weight: 650;
+    padding-top: 6px;
+}
+
+.all-grid .sum
+{
+    height: 30px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+.all-grid .sum.all-can
+{
+    background: var(--h4);
+    color: #fff;
+    border-radius: 6px;
+}
+
+.all-empty
+{
+    padding: 28px !important;
+    color: var(--muted);
+}
+
+.all-legend
+{
+    margin-top: 14px;
+}
+
+.sw-cell
+{
+    width: 16px;
+    height: 12px;
+    border-radius: 4px;
+}
+
+.sw-cell.s-marcado { background: var(--marcado); }
+.sw-cell.s-posso   { background: var(--posso); }
+.sw-cell.s-nao     { background: var(--nao); box-shadow: inset 0 0 0 1px #fca5a5; }
+
+@media (max-width: 760px)
+{
+    .filter
+    {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 6px;
+    }
 }

@@ -11,7 +11,11 @@ Cada pessoa marca os seus dias:
 | Não posso | Indisponível |
 | (sem marca) | Ainda não respondeu |
 
-O menu ☰ no canto superior esquerdo dá acesso a duas páginas: **Calendário** (página principal, `#calendario`) e **Melhores datas** (`#melhores`).
+O menu ☰ no canto superior esquerdo dá acesso a três páginas: **Calendário** (página principal, `#calendario`), **Todos** (`#todos`) e **Melhores datas** (`#melhores`).
+
+A página **Todos** mostra uma grelha mês a mês, com uma linha por pessoa e uma coluna por dia, com o que cada um marcou. Filtra por mês, por estado e por pessoas. A última linha, "Podem", conta quantos dos selecionados têm férias marcadas ou podem tirar, e mostra ✓ quando todos podem.
+
+O calendário assinala os feriados nacionais (canto laranja; o Carnaval, facultativo, com um canto mais claro) e dá aos fins de semana um tom ligeiramente diferente.
 
 O calendário mostra um ano inteiro (escolhido no topo: ano atual e os dois seguintes; em dezembro abre já no ano seguinte). Os dias que já passaram ficam a cinzento e não se podem marcar. Há duas vistas:
 
