@@ -38,6 +38,8 @@ const state =
     allStates: new Set(['marcado', 'posso', 'nao']),
     allHiddenPeople: new Set(),
     drag: null,                                                 // { anchor, current } while selecting
+    tapStart: '',                                               // first tapped day of a two-tap selection
+    lastPointer: 'mouse',                                       // pointerType of the last press on the calendar
     highlight: null,                                            // { start, end } of the clicked suggestion
     saving: false
 };
@@ -69,6 +71,9 @@ const el =
     meTools: document.getElementById('me-tools'),
     groupLegend: document.getElementById('group-legend'),
     toolHint: document.getElementById('tool-hint'),
+    tapBar: document.getElementById('tap-bar'),
+    tapBarText: document.getElementById('tap-bar-text'),
+    tapCancel: document.getElementById('tap-cancel'),
     calendar: document.getElementById('calendar'),
     loginDialog: document.getElementById('login-dialog'),
     loginForm: document.getElementById('login-form'),
@@ -378,6 +383,7 @@ function renderYearPicker()
         {
             state.year = year;
             state.highlight = null;
+            state.tapStart = '';
             state.allMonth = defaultMonth(year);
             render();
         });
@@ -395,15 +401,42 @@ function renderToolbar()
     const isMe = state.view === 'me';
     el.meTools.hidden = !isMe;
     el.groupLegend.hidden = isMe;
-    if (isMe)
-    {
-        el.toolHint.textContent = 'Escolhe um estado e clica ou arrasta sobre os dias.';
-    }
-    else
-    {
-        el.toolHint.textContent = 'Quanto mais escuro, mais amigos podem. Passa o rato por cima de um dia para ver quem.';
-    }
+    el.toolHint.textContent = hintText(isMe);
+    renderTapBar(isMe);
     el.calendar.classList.toggle('view-group', !isMe);
+}
+
+
+// Touch screens get their own wording: there is no hover and no drag there.
+function hintText(isMe)
+{
+    const touch = window.matchMedia('(pointer: coarse)').matches;
+    if (!isMe)
+    {
+        if (touch)
+        {
+            return 'Quanto mais escuro, mais amigos podem. Toca num dia para ver quem.';
+        }
+        return 'Quanto mais escuro, mais amigos podem. Passa o rato por cima de um dia para ver quem.';
+    }
+    if (touch)
+    {
+        return 'Escolhe um estado e toca no primeiro e no último dia.';
+    }
+    return 'Escolhe um estado e clica ou arrasta sobre os dias.';
+}
+
+
+// Fixed to the bottom of the screen: after scrolling to another month the hint above is out of sight.
+function renderTapBar(isMe)
+{
+    if (!isMe || !state.tapStart)
+    {
+        el.tapBar.hidden = true;
+        return;
+    }
+    el.tapBarText.textContent = 'Desde ' + formatDate(state.tapStart) + '. Toca no último dia, ou no mesmo para marcar só esse.';
+    el.tapBar.hidden = false;
 }
 
 
@@ -1042,7 +1075,20 @@ function paintSelection()
     {
         const inside = state.drag !== null && cell.dataset.date >= from && cell.dataset.date <= to;
         cell.classList.toggle('selecting', inside);
+        cell.classList.toggle('tap-start', cell.dataset.date === state.tapStart);
     }
+}
+
+
+function clearTapStart()
+{
+    if (!state.tapStart)
+    {
+        return;
+    }
+    state.tapStart = '';
+    paintSelection();
+    renderToolbar();
 }
 
 
@@ -1057,8 +1103,14 @@ function dayAtPoint(x, y)
 }
 
 
+// Only the mouse drags. Touch and pen must stay free to scroll, so they select with two taps (onCalendarClick).
 function onPointerDown(event)
 {
+    state.lastPointer = event.pointerType;
+    if (event.pointerType !== 'mouse')
+    {
+        return;
+    }
     if (state.view !== 'me')
     {
         return;
@@ -1092,6 +1144,35 @@ function onPointerMove(event)
     }
     state.drag.current = cell.dataset.date;
     paintSelection();
+}
+
+
+// The browser fires click only for a tap, never at the end of a scroll, which is what keeps scrolling safe.
+function onCalendarClick(event)
+{
+    if (state.lastPointer === 'mouse' || state.view !== 'me')
+    {
+        return;
+    }
+    const cell = event.target.closest('.day');
+    if (!cell || cell.classList.contains('past'))
+    {
+        return;
+    }
+    if (!state.me)
+    {
+        openLogin(false);
+        return;
+    }
+
+    const result = tapDay(state.tapStart, cell.dataset.date);
+    state.tapStart = result.pending || '';
+    paintSelection();
+    renderToolbar();
+    if (result.range)
+    {
+        applySelection(dateRange(result.range[0], result.range[1], todayIso(), MAX_SELECTION));
+    }
 }
 
 
@@ -1288,6 +1369,8 @@ async function onAddPerson(event)
 function bindEvents()
 {
     el.calendar.addEventListener('pointerdown', onPointerDown);
+    el.calendar.addEventListener('click', onCalendarClick);
+    el.tapCancel.addEventListener('click', clearTapStart);
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', () =>
@@ -1301,6 +1384,7 @@ function bindEvents()
         button.addEventListener('click', () =>
         {
             state.active = button.dataset.state;
+            clearTapStart();
             for (const other of document.querySelectorAll('.state-btn'))
             {
                 other.setAttribute('aria-pressed', String(other === button));
@@ -1313,6 +1397,7 @@ function bindEvents()
         tab.addEventListener('click', () =>
         {
             state.view = tab.dataset.view;
+            state.tapStart = '';
             render();
         });
     }
@@ -1363,6 +1448,7 @@ function bindEvents()
     window.addEventListener('hashchange', () =>
     {
         state.page = pageFromHash();
+        state.tapStart = '';
         render();
         window.scrollTo(0, 0);
         scrollToPendingDate();
