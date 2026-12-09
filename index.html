@@ -75,7 +75,7 @@
         <section id="page-todos" class="all" aria-labelledby="all-title" hidden>
             <h2 id="all-title" class="page-title">Todos</h2>
 
-            <div class="filters">
+            <div id="all-filters" class="filters">
                 <div class="filter">
                     <span class="filter-label">Mês</span>
                     <div class="month-nav">
@@ -84,16 +84,22 @@
                         <button id="all-next" class="icon-btn small" type="button" aria-label="Mês seguinte">&rsaquo;</button>
                     </div>
                 </div>
-                <div class="filter">
-                    <span class="filter-label">Estado</span>
-                    <div id="all-states" class="chips"></div>
-                </div>
-                <div class="filter">
-                    <span class="filter-label">Pessoas
-                        <button id="all-people-all" class="link" type="button">todas</button>
-                        <button id="all-people-none" class="link" type="button">nenhuma</button>
-                    </span>
-                    <div id="all-people" class="chips"></div>
+                <button id="all-filters-toggle" class="filters-toggle" type="button" aria-expanded="false" aria-controls="all-filters-more">Filtros</button>
+                <div id="all-filters-more" class="filters-more">
+                    <div class="filter">
+                        <span class="filter-label">Estado</span>
+                        <div id="all-states" class="chips"></div>
+                    </div>
+                    <div class="filter">
+                        <span class="filter-label">
+                            <span>Pessoas</span>
+                            <span class="filter-links">
+                                <button id="all-people-all" class="link" type="button">todas</button>
+                                <button id="all-people-none" class="link" type="button">nenhuma</button>
+                            </span>
+                        </span>
+                        <div id="all-people" class="chips"></div>
+                    </div>
                 </div>
             </div>
 

@@ -83,10 +83,13 @@ button.ghost
     color: var(--muted);
 }
 
-button.ghost:hover
+@media (hover: hover)
 {
-    background: var(--h0);
-    color: var(--ink);
+    button.ghost:hover
+    {
+        background: var(--h0);
+        color: var(--ink);
+    }
 }
 
 button.link
@@ -99,10 +102,13 @@ button.link
     text-decoration-color: var(--line);
 }
 
-button.link:hover
+@media (hover: hover)
 {
-    color: var(--ink);
-    text-decoration-color: currentColor;
+    button.link:hover
+    {
+        color: var(--ink);
+        text-decoration-color: currentColor;
+    }
 }
 
 button:focus-visible, input:focus-visible
@@ -194,9 +200,12 @@ input
     font-variant-numeric: tabular-nums;
 }
 
-.year-btn:hover
+@media (hover: hover)
 {
-    color: var(--ink);
+    .year-btn:hover
+    {
+        color: var(--ink);
+    }
 }
 
 .year-btn[aria-pressed="true"]
@@ -295,9 +304,12 @@ input
     font-size: 0.85rem;
 }
 
-.chip:hover
+@media (hover: hover)
 {
-    color: var(--ink);
+    .chip:hover
+    {
+        color: var(--ink);
+    }
 }
 
 .chip[aria-checked="true"]
@@ -329,9 +341,12 @@ input
     font-weight: 400;
 }
 
-.best-card:hover
+@media (hover: hover)
 {
-    box-shadow: 0 0 0 1px var(--line), 0 12px 28px rgba(17, 17, 19, 0.08);
+    .best-card:hover
+    {
+        box-shadow: 0 0 0 1px var(--line), 0 12px 28px rgba(17, 17, 19, 0.08);
+    }
 }
 
 .best-card.active
@@ -439,9 +454,12 @@ input
     box-shadow: inset 0 -2px 0 transparent;
 }
 
-.tab:hover
+@media (hover: hover)
 {
-    color: var(--ink);
+    .tab:hover
+    {
+        color: var(--ink);
+    }
 }
 
 .tab[aria-selected="true"]
@@ -472,10 +490,13 @@ input
     font-size: 0.9rem;
 }
 
-.state-btn:hover
+@media (hover: hover)
 {
-    background: var(--h0);
-    color: var(--ink);
+    .state-btn:hover
+    {
+        background: var(--h0);
+        color: var(--ink);
+    }
 }
 
 .state-btn::before
@@ -916,9 +937,12 @@ body:has(.day-sheet:not([hidden])) .page
     padding: 11px 8px;
 }
 
-.name-btn:hover
+@media (hover: hover)
 {
-    background: #e6e6ea;
+    .name-btn:hover
+    {
+        background: #e6e6ea;
+    }
 }
 
 .name-btn[aria-checked="true"]
@@ -1014,7 +1038,40 @@ body:has(.day-sheet:not([hidden])) .page
 
     .states
     {
-        justify-content: space-between;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    /* Five durations in one even row: a lone "14 dias" on a second line looks broken. */
+    #length-chips
+    {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 6px;
+        width: 100%;
+    }
+
+    #length-chips .chip
+    {
+        padding: 7px 0;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    /* The avatar already says who is in; the group name needs the room more. */
+    #who-label
+    {
+        display: none;
+    }
+
+    .top
+    {
+        gap: 10px 12px;
+    }
+
+    .brand
+    {
+        gap: 8px;
     }
 }
 
@@ -1034,9 +1091,12 @@ body:has(.day-sheet:not([hidden])) .page
     flex-shrink: 0;
 }
 
-.icon-btn:hover
+@media (hover: hover)
 {
-    background: var(--h0);
+    .icon-btn:hover
+    {
+        background: var(--h0);
+    }
 }
 
 .drawer-backdrop
@@ -1133,9 +1193,12 @@ body:has(.day-sheet:not([hidden])) .page
     font-size: 0.8rem;
 }
 
-.nav-link:hover
+@media (hover: hover)
 {
-    background: var(--h0);
+    .nav-link:hover
+    {
+        background: var(--h0);
+    }
 }
 
 .nav-link.current
@@ -1272,7 +1335,8 @@ body:has(.day-sheet:not([hidden])) .page
 {
     display: grid;
     grid-template-columns: 110px minmax(0, 1fr);
-    align-items: center;
+    /* Baseline, not center: with two rows of chips the label belongs to the first row. */
+    align-items: baseline;
     gap: 12px;
 }
 
@@ -1282,9 +1346,54 @@ body:has(.day-sheet:not([hidden])) .page
     font-weight: 600;
     color: var(--muted);
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+}
+
+.filter-links
+{
+    display: flex;
+    gap: 10px;
+}
+
+.filters-more
+{
+    display: grid;
+    gap: 14px;
+}
+
+/* Only phones fold the filters away; from tablet up there is room to show them. */
+.filters-toggle
+{
+    display: none;
     align-items: center;
-    gap: 2px 6px;
+    gap: 8px;
+    justify-self: start;
+    background: var(--h0);
+    color: var(--ink);
+    border-radius: 999px;
+    padding: 8px 16px;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.filters-toggle::after
+{
+    content: "";
+    width: 7px;
+    height: 7px;
+    margin-top: -3px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg);
+    transition: transform 0.15s ease;
+}
+
+.filters-toggle[aria-expanded="true"]::after
+{
+    margin-top: 3px;
+    transform: rotate(-135deg);
 }
 
 .filter-label .link
@@ -1337,10 +1446,15 @@ body:has(.day-sheet:not([hidden])) .page
 
 .month-pills
 {
+    position: relative;
     display: flex;
     gap: 4px;
     overflow-x: auto;
     scrollbar-width: none;
+    /* Soft edges tell the strip scrolls sideways instead of a month looking cut in half. */
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+    padding: 0 18px;
 }
 
 .month-pill
@@ -1469,11 +1583,14 @@ body:has(.day-sheet:not([hidden])) .page
     border-top-color: var(--holiday-optional);
 }
 
-.all-grid tbody tr:hover .name-col
+@media (hover: hover)
 {
-    color: var(--ink);
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    .all-grid tbody tr:hover .name-col
+    {
+        color: var(--ink);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
 }
 
 .all-grid tfoot .name-col
@@ -1525,5 +1642,38 @@ body:has(.day-sheet:not([hidden])) .page
     {
         grid-template-columns: minmax(0, 1fr);
         gap: 6px;
+    }
+
+    .filter-label
+    {
+        flex-direction: row;
+        align-items: baseline;
+        gap: 10px;
+    }
+
+    .filters-toggle
+    {
+        display: inline-flex;
+    }
+
+    .filters:not(.open) .filters-more
+    {
+        display: none;
+    }
+}
+
+
+/* Comfortable finger targets wherever the main pointer is a finger. */
+@media (pointer: coarse)
+{
+    .state-btn, .tab, .year-btn, .chip, .filters-toggle, #switch-person
+    {
+        min-height: 40px;
+    }
+
+    .icon-btn.small
+    {
+        width: 40px;
+        height: 40px;
     }
 }

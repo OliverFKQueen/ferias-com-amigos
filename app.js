@@ -42,7 +42,8 @@ const state =
     sheetDate: '',                                              // day shown in the group-view detail panel
     lastPointer: 'mouse',                                       // pointerType of the last press on the calendar
     highlight: null,                                            // { start, end } of the clicked suggestion
-    saving: false
+    saving: false,
+    openedOnToday: false                                        // the calendar jumps to today's month only once per load
 };
 
 const el =
@@ -69,6 +70,9 @@ const el =
     allStates: document.getElementById('all-states'),
     allPeople: document.getElementById('all-people'),
     allGrid: document.getElementById('all-grid'),
+    allFilters: document.getElementById('all-filters'),
+    allFiltersToggle: document.getElementById('all-filters-toggle'),
+    top: document.querySelector('.top'),
     meTools: document.getElementById('me-tools'),
     groupLegend: document.getElementById('group-legend'),
     toolHint: document.getElementById('tool-hint'),
@@ -223,6 +227,14 @@ async function reload()
             logout();
         }
         render();
+        if (!state.openedOnToday)
+        {
+            state.openedOnToday = true;
+            if (!state.scrollTo)
+            {
+                scrollToCurrentMonth(false);
+            }
+        }
         if (!state.me)
         {
             openLogin(false);
@@ -395,6 +407,7 @@ function renderYearPicker()
             state.sheetDate = '';
             state.allMonth = defaultMonth(year);
             render();
+            scrollToCurrentMonth(true);
         });
         el.yearPicker.appendChild(button);
     }
@@ -905,7 +918,64 @@ function renderAll()
     renderAllMonths();
     renderAllStates();
     renderAllPeople();
+    renderAllFiltersToggle();
     renderAllGrid();
+}
+
+
+// On phones the state and people filters fold away; the button says how many things they are hiding.
+function renderAllFiltersToggle()
+{
+    let hidden = 0;
+    for (const key of Object.keys(STATE_LABELS))
+    {
+        if (!state.allStates.has(key))
+        {
+            hidden++;
+        }
+    }
+    for (const person of state.group.pessoas)
+    {
+        if (state.allHiddenPeople.has(person.id))
+        {
+            hidden++;
+        }
+    }
+    let label = 'Filtros';
+    if (hidden === 1)
+    {
+        label = 'Filtros · 1 oculto';
+    }
+    else if (hidden > 1)
+    {
+        label = 'Filtros · ' + hidden + ' ocultos';
+    }
+    el.allFiltersToggle.textContent = label;
+    el.allFiltersToggle.setAttribute('aria-expanded', String(el.allFilters.classList.contains('open')));
+}
+
+
+// Keeps the chosen month fully visible inside the sideways-scrolling strip, without moving the page.
+function revealActiveMonth()
+{
+    const strip = el.allMonths;
+    const pill = strip.querySelector('[aria-checked="true"]');
+    if (!pill || strip.clientWidth === 0)
+    {
+        return;
+    }
+    const margin = 20;                                          // clears the faded edge of the strip
+    const left = pill.offsetLeft;
+    const right = left + pill.offsetWidth;
+    if (left - margin < strip.scrollLeft)
+    {
+        strip.scrollLeft = left - margin;
+        return;
+    }
+    if (right + margin > strip.scrollLeft + strip.clientWidth)
+    {
+        strip.scrollLeft = right + margin - strip.clientWidth;
+    }
 }
 
 
@@ -935,6 +1005,7 @@ function renderAllMonths()
         pill.setAttribute('aria-checked', String(m === state.allMonth));
         el.allMonths.appendChild(pill);
     }
+    revealActiveMonth();
 }
 
 
@@ -1357,6 +1428,28 @@ function closeDrawer()
 }
 
 
+// Phones show one month per screen, so open on today's month instead of a January that is already past.
+function scrollToCurrentMonth(smooth)
+{
+    if (state.page !== 'calendario' || !window.matchMedia('(max-width: 760px)').matches)
+    {
+        return;
+    }
+    if (state.year !== new Date().getFullYear())
+    {
+        window.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' });
+        return;
+    }
+    const month = el.calendar.children[new Date().getMonth()];
+    if (!month)
+    {
+        return;
+    }
+    const top = month.getBoundingClientRect().top + window.scrollY - el.top.offsetHeight - 12;
+    window.scrollTo({ top: top, behavior: smooth ? 'smooth' : 'auto' });
+}
+
+
 // Set by a suggestion card before it switches to the calendar page.
 function scrollToPendingDate()
 {
@@ -1532,6 +1625,11 @@ function bindEvents()
     {
         state.allHiddenPeople.clear();
         renderAll();
+    });
+    el.allFiltersToggle.addEventListener('click', () =>
+    {
+        el.allFilters.classList.toggle('open');
+        renderAllFiltersToggle();
     });
     document.getElementById('all-people-none').addEventListener('click', () =>
     {
