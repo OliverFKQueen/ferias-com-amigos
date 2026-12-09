@@ -4,3 +4,4 @@ supabase/codigos.txt
 node_modules/
 .DS_Store
 Thumbs.db
+.playwright-mcp/
