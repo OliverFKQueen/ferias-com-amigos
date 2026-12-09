@@ -43,6 +43,7 @@ const state =
     lastPointer: 'mouse',                                       // pointerType of the last press on the calendar
     highlight: null,                                            // { start, end } of the clicked suggestion
     saving: false,
+    loaded: false,                                              // background polls must not repeat first-load behaviour
     openedOnToday: false                                        // the calendar jumps to today's month only once per load
 };
 
@@ -222,12 +223,17 @@ async function reload()
     try
     {
         state.group = await getGroup(code);
+        const firstLoad = !state.loaded;
+        state.loaded = true;
         if (state.me && !findPerson(state.me))
         {
             logout();
         }
         render();
-        openOnTodayOnce();
+        if (firstLoad)
+        {
+            openOnTodayOnce();
+        }
         if (!state.me)
         {
             openLogin(false);
@@ -1457,7 +1463,7 @@ function scrollToCurrentMonth(smooth)
 // The link may be opened on another page, and a suggestion card already picks its own scroll target.
 function openOnTodayOnce()
 {
-    if (state.openedOnToday || state.page !== 'calendario' || !window.matchMedia('(max-width: 760px)').matches)
+    if (state.openedOnToday || state.page !== 'calendario')
     {
         return;
     }
