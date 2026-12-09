@@ -227,14 +227,7 @@ async function reload()
             logout();
         }
         render();
-        if (!state.openedOnToday)
-        {
-            state.openedOnToday = true;
-            if (!state.scrollTo)
-            {
-                scrollToCurrentMonth(false);
-            }
-        }
+        openOnTodayOnce();
         if (!state.me)
         {
             openLogin(false);
@@ -278,6 +271,7 @@ function saveSession(id, password)
 {
     state.me = id;
     state.password = password;
+    clearTapStart();
     localStorage.setItem(sessionKey, JSON.stringify({ id: id, senha: password }));
 }
 
@@ -286,6 +280,7 @@ function logout()
 {
     state.me = '';
     state.password = '';
+    clearTapStart();
     localStorage.removeItem(sessionKey);
 }
 
@@ -432,14 +427,23 @@ function renderToolbar()
 // Touch screens get their own wording: there is no hover and no drag there.
 function hintText(isMe)
 {
-    const touch = window.matchMedia('(pointer: coarse)').matches;
+    const touch = window.matchMedia('(any-pointer: coarse)').matches;
+    const mouse = window.matchMedia('(any-pointer: fine)').matches;
     if (!isMe)
     {
+        if (touch && mouse)
+        {
+            return 'Quanto mais escuro, mais amigos podem. Passa o rato, clica ou toca num dia para ver quem.';
+        }
         if (touch)
         {
             return 'Quanto mais escuro, mais amigos podem. Toca num dia para ver quem.';
         }
         return 'Quanto mais escuro, mais amigos podem. Passa o rato por cima de um dia, ou clica, para ver quem.';
+    }
+    if (touch && mouse)
+    {
+        return 'Escolhe um estado e arrasta com o rato, ou toca no primeiro e no último dia.';
     }
     if (touch)
     {
@@ -1450,6 +1454,21 @@ function scrollToCurrentMonth(smooth)
 }
 
 
+// The link may be opened on another page, and a suggestion card already picks its own scroll target.
+function openOnTodayOnce()
+{
+    if (state.openedOnToday || state.page !== 'calendario' || !window.matchMedia('(max-width: 760px)').matches)
+    {
+        return;
+    }
+    state.openedOnToday = true;
+    if (!state.scrollTo)
+    {
+        scrollToCurrentMonth(false);
+    }
+}
+
+
 // Set by a suggestion card before it switches to the calendar page.
 function scrollToPendingDate()
 {
@@ -1672,6 +1691,7 @@ function bindEvents()
         state.sheetDate = '';
         render();
         window.scrollTo(0, 0);
+        openOnTodayOnce();
         scrollToPendingDate();
     });
 

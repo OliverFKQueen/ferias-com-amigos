@@ -1,0 +1,556 @@
+- generic [ref=e1]:
+  - banner [ref=e2]:
+    - generic [ref=e3]:
+      - button "Abrir menu" [ref=e4] [cursor=pointer]
+      - heading "Grupo demo" [level=1] [ref=e7]
+      - generic [ref=e8]: demo
+    - navigation "Ano" [ref=e9]:
+      - button "2026" [ref=e10] [cursor=pointer]
+      - button "2027" [pressed] [ref=e11] [cursor=pointer]
+      - button "2028" [ref=e12] [cursor=pointer]
+    - button "Entrar" [ref=e14] [cursor=pointer]
+  - main [ref=e15]:
+    - region "Todos" [ref=e16]:
+      - heading "Todos" [level=2] [ref=e17]
+      - generic [ref=e18]:
+        - generic [ref=e19]:
+          - generic [ref=e20]: Mês
+          - generic [ref=e21]:
+            - button "Mês anterior" [ref=e22] [cursor=pointer]: ‹
+            - radiogroup "Mês" [ref=e23]:
+              - radio "jan" [checked] [ref=e24] [cursor=pointer]
+              - radio "fev" [ref=e25] [cursor=pointer]
+              - radio "mar" [ref=e26] [cursor=pointer]
+              - radio "abr" [ref=e27] [cursor=pointer]
+              - radio "mai" [ref=e28] [cursor=pointer]
+              - radio "jun" [ref=e29] [cursor=pointer]
+              - radio "jul" [ref=e30] [cursor=pointer]
+              - radio "ago" [ref=e31] [cursor=pointer]
+              - radio "set" [ref=e32] [cursor=pointer]
+              - radio "out" [ref=e33] [cursor=pointer]
+              - radio "nov" [ref=e34] [cursor=pointer]
+              - radio "dez" [ref=e35] [cursor=pointer]
+            - button "Mês seguinte" [ref=e36] [cursor=pointer]: ›
+        - button "Filtros" [ref=e37] [cursor=pointer]
+      - table [ref=e39]:
+        - rowgroup [ref=e40]:
+          - row [ref=e41]:
+            - columnheader "Janeiro 2027" [ref=e42]
+            - columnheader "S 1" [ref=e43]:
+              - generic [ref=e44]: S
+              - text: "1"
+            - columnheader "S 2" [ref=e45]:
+              - generic [ref=e46]: S
+              - text: "2"
+            - columnheader "D 3" [ref=e47]:
+              - generic [ref=e48]: D
+              - text: "3"
+            - columnheader "S 4" [ref=e49]:
+              - generic [ref=e50]: S
+              - text: "4"
+            - columnheader "T 5" [ref=e51]:
+              - generic [ref=e52]: T
+              - text: "5"
+            - columnheader "Q 6" [ref=e53]:
+              - generic [ref=e54]: Q
+              - text: "6"
+            - columnheader "Q 7" [ref=e55]:
+              - generic [ref=e56]: Q
+              - text: "7"
+            - columnheader "S 8" [ref=e57]:
+              - generic [ref=e58]: S
+              - text: "8"
+            - columnheader "S 9" [ref=e59]:
+              - generic [ref=e60]: S
+              - text: "9"
+            - columnheader "D 10" [ref=e61]:
+              - generic [ref=e62]: D
+              - text: "10"
+            - columnheader "S 11" [ref=e63]:
+              - generic [ref=e64]: S
+              - text: "11"
+            - columnheader "T 12" [ref=e65]:
+              - generic [ref=e66]: T
+              - text: "12"
+            - columnheader "Q 13" [ref=e67]:
+              - generic [ref=e68]: Q
+              - text: "13"
+            - columnheader "Q 14" [ref=e69]:
+              - generic [ref=e70]: Q
+              - text: "14"
+            - columnheader "S 15" [ref=e71]:
+              - generic [ref=e72]: S
+              - text: "15"
+            - columnheader "S 16" [ref=e73]:
+              - generic [ref=e74]: S
+              - text: "16"
+            - columnheader "D 17" [ref=e75]:
+              - generic [ref=e76]: D
+              - text: "17"
+            - columnheader "S 18" [ref=e77]:
+              - generic [ref=e78]: S
+              - text: "18"
+            - columnheader "T 19" [ref=e79]:
+              - generic [ref=e80]: T
+              - text: "19"
+            - columnheader "Q 20" [ref=e81]:
+              - generic [ref=e82]: Q
+              - text: "20"
+            - columnheader "Q 21" [ref=e83]:
+              - generic [ref=e84]: Q
+              - text: "21"
+            - columnheader "S 22" [ref=e85]:
+              - generic [ref=e86]: S
+              - text: "22"
+            - columnheader "S 23" [ref=e87]:
+              - generic [ref=e88]: S
+              - text: "23"
+            - columnheader "D 24" [ref=e89]:
+              - generic [ref=e90]: D
+              - text: "24"
+            - columnheader "S 25" [ref=e91]:
+              - generic [ref=e92]: S
+              - text: "25"
+            - columnheader "T 26" [ref=e93]:
+              - generic [ref=e94]: T
+              - text: "26"
+            - columnheader "Q 27" [ref=e95]:
+              - generic [ref=e96]: Q
+              - text: "27"
+            - columnheader "Q 28" [ref=e97]:
+              - generic [ref=e98]: Q
+              - text: "28"
+            - columnheader "S 29" [ref=e99]:
+              - generic [ref=e100]: S
+              - text: "29"
+            - columnheader "S 30" [ref=e101]:
+              - generic [ref=e102]: S
+              - text: "30"
+            - columnheader "D 31" [ref=e103]:
+              - generic [ref=e104]: D
+              - text: "31"
+        - rowgroup [ref=e105]:
+          - row [ref=e106]:
+            - rowheader "Aara" [ref=e107]
+            - cell [ref=e108]
+            - cell [ref=e109]
+            - cell [ref=e110]
+            - cell [ref=e111]
+            - cell [ref=e112]
+            - cell [ref=e113]
+            - cell [ref=e114]
+            - cell [ref=e115]
+            - cell [ref=e116]
+            - cell [ref=e117]
+            - cell [ref=e118]
+            - cell [ref=e119]
+            - cell [ref=e120]
+            - cell [ref=e121]
+            - cell [ref=e122]
+            - cell [ref=e123]
+            - cell [ref=e124]
+            - cell [ref=e125]
+            - cell [ref=e126]
+            - cell [ref=e127]
+            - cell [ref=e128]
+            - cell [ref=e129]
+            - cell [ref=e130]
+            - cell [ref=e131]
+            - cell [ref=e132]
+            - cell [ref=e133]
+            - cell [ref=e134]
+            - cell [ref=e135]
+            - cell [ref=e136]
+            - cell [ref=e137]
+            - cell [ref=e138]
+          - row [ref=e139]:
+            - rowheader "Afonso" [ref=e140]
+            - cell [ref=e141]
+            - cell [ref=e142]
+            - cell [ref=e143]
+            - cell [ref=e144]
+            - cell [ref=e145]
+            - cell [ref=e146]
+            - cell [ref=e147]
+            - cell [ref=e148]
+            - cell [ref=e149]
+            - cell [ref=e150]
+            - cell [ref=e151]
+            - cell [ref=e152]
+            - cell [ref=e153]
+            - cell [ref=e154]
+            - cell [ref=e155]
+            - cell [ref=e156]
+            - cell [ref=e157]
+            - cell [ref=e158]
+            - cell [ref=e159]
+            - cell [ref=e160]
+            - cell [ref=e161]
+            - cell [ref=e162]
+            - cell [ref=e163]
+            - cell [ref=e164]
+            - cell [ref=e165]
+            - cell [ref=e166]
+            - cell [ref=e167]
+            - cell [ref=e168]
+            - cell [ref=e169]
+            - cell [ref=e170]
+            - cell [ref=e171]
+          - row [ref=e172]:
+            - rowheader "Bia" [ref=e173]
+            - cell [ref=e174]
+            - cell [ref=e175]
+            - cell [ref=e176]
+            - cell [ref=e177]
+            - cell [ref=e178]
+            - cell [ref=e179]
+            - cell [ref=e180]
+            - cell [ref=e181]
+            - cell [ref=e182]
+            - cell [ref=e183]
+            - cell [ref=e184]
+            - cell [ref=e185]
+            - cell [ref=e186]
+            - cell [ref=e187]
+            - cell [ref=e188]
+            - cell [ref=e189]
+            - cell [ref=e190]
+            - cell [ref=e191]
+            - cell [ref=e192]
+            - cell [ref=e193]
+            - cell [ref=e194]
+            - cell [ref=e195]
+            - cell [ref=e196]
+            - cell [ref=e197]
+            - cell [ref=e198]
+            - cell [ref=e199]
+            - cell [ref=e200]
+            - cell [ref=e201]
+            - cell [ref=e202]
+            - cell [ref=e203]
+            - cell [ref=e204]
+          - row [ref=e205]:
+            - rowheader "Daniel" [ref=e206]
+            - cell [ref=e207]
+            - cell [ref=e208]
+            - cell [ref=e209]
+            - cell [ref=e210]
+            - cell [ref=e211]
+            - cell [ref=e212]
+            - cell [ref=e213]
+            - cell [ref=e214]
+            - cell [ref=e215]
+            - cell [ref=e216]
+            - cell [ref=e217]
+            - cell [ref=e218]
+            - cell [ref=e219]
+            - cell [ref=e220]
+            - cell [ref=e221]
+            - cell [ref=e222]
+            - cell [ref=e223]
+            - cell [ref=e224]
+            - cell [ref=e225]
+            - cell [ref=e226]
+            - cell [ref=e227]
+            - cell [ref=e228]
+            - cell [ref=e229]
+            - cell [ref=e230]
+            - cell [ref=e231]
+            - cell [ref=e232]
+            - cell [ref=e233]
+            - cell [ref=e234]
+            - cell [ref=e235]
+            - cell [ref=e236]
+            - cell [ref=e237]
+          - row [ref=e238]:
+            - rowheader "Fabio" [ref=e239]
+            - cell [ref=e240]
+            - cell [ref=e241]
+            - cell [ref=e242]
+            - cell [ref=e243]
+            - cell [ref=e244]
+            - cell [ref=e245]
+            - cell [ref=e246]
+            - cell [ref=e247]
+            - cell [ref=e248]
+            - cell [ref=e249]
+            - cell [ref=e250]
+            - cell [ref=e251]
+            - cell [ref=e252]
+            - cell [ref=e253]
+            - cell [ref=e254]
+            - cell [ref=e255]
+            - cell [ref=e256]
+            - cell [ref=e257]
+            - cell [ref=e258]
+            - cell [ref=e259]
+            - cell [ref=e260]
+            - cell [ref=e261]
+            - cell [ref=e262]
+            - cell [ref=e263]
+            - cell [ref=e264]
+            - cell [ref=e265]
+            - cell [ref=e266]
+            - cell [ref=e267]
+            - cell [ref=e268]
+            - cell [ref=e269]
+            - cell [ref=e270]
+          - row [ref=e271]:
+            - rowheader "Lucas" [ref=e272]
+            - cell [ref=e273]
+            - cell [ref=e274]
+            - cell [ref=e275]
+            - cell [ref=e276]
+            - cell [ref=e277]
+            - cell [ref=e278]
+            - cell [ref=e279]
+            - cell [ref=e280]
+            - cell [ref=e281]
+            - cell [ref=e282]
+            - cell [ref=e283]
+            - cell [ref=e284]
+            - cell [ref=e285]
+            - cell [ref=e286]
+            - cell [ref=e287]
+            - cell [ref=e288]
+            - cell [ref=e289]
+            - cell [ref=e290]
+            - cell [ref=e291]
+            - cell [ref=e292]
+            - cell [ref=e293]
+            - cell [ref=e294]
+            - cell [ref=e295]
+            - cell [ref=e296]
+            - cell [ref=e297]
+            - cell [ref=e298]
+            - cell [ref=e299]
+            - cell [ref=e300]
+            - cell [ref=e301]
+            - cell [ref=e302]
+            - cell [ref=e303]
+          - row [ref=e304]:
+            - rowheader "Marcelo" [ref=e305]
+            - cell [ref=e306]
+            - cell [ref=e307]
+            - cell [ref=e308]
+            - cell [ref=e309]
+            - cell [ref=e310]
+            - cell [ref=e311]
+            - cell [ref=e312]
+            - cell [ref=e313]
+            - cell [ref=e314]
+            - cell [ref=e315]
+            - cell [ref=e316]
+            - cell [ref=e317]
+            - cell [ref=e318]
+            - cell [ref=e319]
+            - cell [ref=e320]
+            - cell [ref=e321]
+            - cell [ref=e322]
+            - cell [ref=e323]
+            - cell [ref=e324]
+            - cell [ref=e325]
+            - cell [ref=e326]
+            - cell [ref=e327]
+            - cell [ref=e328]
+            - cell [ref=e329]
+            - cell [ref=e330]
+            - cell [ref=e331]
+            - cell [ref=e332]
+            - cell [ref=e333]
+            - cell [ref=e334]
+            - cell [ref=e335]
+            - cell [ref=e336]
+          - row [ref=e337]:
+            - rowheader "Marta" [ref=e338]
+            - cell [ref=e339]
+            - cell [ref=e340]
+            - cell [ref=e341]
+            - cell [ref=e342]
+            - cell [ref=e343]
+            - cell [ref=e344]
+            - cell [ref=e345]
+            - cell [ref=e346]
+            - cell [ref=e347]
+            - cell [ref=e348]
+            - cell [ref=e349]
+            - cell [ref=e350]
+            - cell [ref=e351]
+            - cell [ref=e352]
+            - cell [ref=e353]
+            - cell [ref=e354]
+            - cell [ref=e355]
+            - cell [ref=e356]
+            - cell [ref=e357]
+            - cell [ref=e358]
+            - cell [ref=e359]
+            - cell [ref=e360]
+            - cell [ref=e361]
+            - cell [ref=e362]
+            - cell [ref=e363]
+            - cell [ref=e364]
+            - cell [ref=e365]
+            - cell [ref=e366]
+            - cell [ref=e367]
+            - cell [ref=e368]
+            - cell [ref=e369]
+          - row [ref=e370]:
+            - rowheader "Saruga" [ref=e371]
+            - cell [ref=e372]
+            - cell [ref=e373]
+            - cell [ref=e374]
+            - cell [ref=e375]
+            - cell [ref=e376]
+            - cell [ref=e377]
+            - cell [ref=e378]
+            - cell [ref=e379]
+            - cell [ref=e380]
+            - cell [ref=e381]
+            - cell [ref=e382]
+            - cell [ref=e383]
+            - cell [ref=e384]
+            - cell [ref=e385]
+            - cell [ref=e386]
+            - cell [ref=e387]
+            - cell [ref=e388]
+            - cell [ref=e389]
+            - cell [ref=e390]
+            - cell [ref=e391]
+            - cell [ref=e392]
+            - cell [ref=e393]
+            - cell [ref=e394]
+            - cell [ref=e395]
+            - cell [ref=e396]
+            - cell [ref=e397]
+            - cell [ref=e398]
+            - cell [ref=e399]
+            - cell [ref=e400]
+            - cell [ref=e401]
+            - cell [ref=e402]
+          - row [ref=e403]:
+            - rowheader "Shadow" [ref=e404]
+            - cell [ref=e405]
+            - cell [ref=e406]
+            - cell [ref=e407]
+            - cell [ref=e408]
+            - cell [ref=e409]
+            - cell [ref=e410]
+            - cell [ref=e411]
+            - cell [ref=e412]
+            - cell [ref=e413]
+            - cell [ref=e414]
+            - cell [ref=e415]
+            - cell [ref=e416]
+            - cell [ref=e417]
+            - cell [ref=e418]
+            - cell [ref=e419]
+            - cell [ref=e420]
+            - cell [ref=e421]
+            - cell [ref=e422]
+            - cell [ref=e423]
+            - cell [ref=e424]
+            - cell [ref=e425]
+            - cell [ref=e426]
+            - cell [ref=e427]
+            - cell [ref=e428]
+            - cell [ref=e429]
+            - cell [ref=e430]
+            - cell [ref=e431]
+            - cell [ref=e432]
+            - cell [ref=e433]
+            - cell [ref=e434]
+            - cell [ref=e435]
+          - row [ref=e436]:
+            - rowheader "VK" [ref=e437]
+            - cell [ref=e438]
+            - cell [ref=e439]
+            - cell [ref=e440]
+            - cell [ref=e441]
+            - cell [ref=e442]
+            - cell [ref=e443]
+            - cell [ref=e444]
+            - cell [ref=e445]
+            - cell [ref=e446]
+            - cell [ref=e447]
+            - cell [ref=e448]
+            - cell [ref=e449]
+            - cell [ref=e450]
+            - cell [ref=e451]
+            - cell [ref=e452]
+            - cell [ref=e453]
+            - cell [ref=e454]
+            - cell [ref=e455]
+            - cell [ref=e456]
+            - cell [ref=e457]
+            - cell [ref=e458]
+            - cell [ref=e459]
+            - cell [ref=e460]
+            - cell [ref=e461]
+            - cell [ref=e462]
+            - cell [ref=e463]
+            - cell [ref=e464]
+            - cell [ref=e465]
+            - cell [ref=e466]
+            - cell [ref=e467]
+            - cell [ref=e468]
+        - rowgroup [ref=e469]:
+          - row [ref=e470]:
+            - rowheader "Podem" [ref=e471]
+            - cell [ref=e472]
+            - cell [ref=e473]
+            - cell [ref=e474]
+            - cell [ref=e475]
+            - cell [ref=e476]
+            - cell [ref=e477]
+            - cell [ref=e478]
+            - cell [ref=e479]
+            - cell [ref=e480]
+            - cell [ref=e481]
+            - cell [ref=e482]
+            - cell [ref=e483]
+            - cell [ref=e484]
+            - cell [ref=e485]
+            - cell [ref=e486]
+            - cell [ref=e487]
+            - cell [ref=e488]
+            - cell [ref=e489]
+            - cell [ref=e490]
+            - cell [ref=e491]
+            - cell [ref=e492]
+            - cell [ref=e493]
+            - cell [ref=e494]
+            - cell [ref=e495]
+            - cell [ref=e496]
+            - cell [ref=e497]
+            - cell [ref=e498]
+            - cell [ref=e499]
+            - cell [ref=e500]
+            - cell [ref=e501]
+            - cell [ref=e502]
+      - generic [ref=e503]:
+        - generic [ref=e504]: Férias marcadas
+        - generic [ref=e506]: Posso tirar
+        - generic [ref=e508]: Não posso
+        - generic [ref=e510]: Fim de semana
+        - generic [ref=e512]: Feriado
+  - dialog [ref=e514]:
+    - generic [ref=e515]:
+      - heading "Quem és tu?" [level=2] [ref=e516]
+      - radiogroup "Escolhe o teu nome" [ref=e517]:
+        - radio "Aara" [active] [ref=e518] [cursor=pointer]
+        - radio "Afonso" [ref=e519] [cursor=pointer]
+        - radio "Bia" [ref=e520] [cursor=pointer]
+        - radio "Daniel" [ref=e521] [cursor=pointer]
+        - radio "Fabio" [ref=e522] [cursor=pointer]
+        - radio "Lucas" [ref=e523] [cursor=pointer]
+        - radio "Marcelo" [ref=e524] [cursor=pointer]
+        - radio "Marta" [ref=e525] [cursor=pointer]
+        - radio "Saruga" [ref=e526] [cursor=pointer]
+        - radio "Shadow" [ref=e527] [cursor=pointer]
+        - radio "VK" [ref=e528] [cursor=pointer]
+      - generic [ref=e529]:
+        - text: Password
+        - textbox "Password" [ref=e530]
+      - button "Entrar" [ref=e532] [cursor=pointer]
+    - group [ref=e533]:
+      - generic "Não estás na lista?" [ref=e534] [cursor=pointer]
