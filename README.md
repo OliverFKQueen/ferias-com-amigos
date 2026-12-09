@@ -13,11 +13,11 @@ Cada pessoa marca os seus dias:
 
 O menu ☰ no canto superior esquerdo dá acesso a três páginas: **Calendário** (página principal, `#calendario`), **Todos** (`#todos`) e **Melhores datas** (`#melhores`).
 
-A página **Todos** mostra uma grelha mês a mês, com uma linha por pessoa e uma coluna por dia, com o que cada um marcou. Filtra por mês, por estado e por pessoas. A última linha, "Podem", conta quantos dos selecionados têm férias marcadas ou podem tirar, e mostra ✓ quando todos podem.
+A página **Todos** mostra uma grelha mês a mês, com uma linha por pessoa e uma coluna por dia, com o que cada um marcou. Filtra por mês, por estado e por pessoas. No telemóvel, os filtros de estado e de pessoas ficam recolhidos num botão **Filtros**, que indica quantos estão ocultos. A última linha, "Podem", conta quantos dos selecionados têm férias marcadas ou podem tirar, e mostra ✓ quando todos podem.
 
 O calendário assinala os feriados nacionais (canto laranja; o Carnaval, facultativo, com um canto mais claro) e dá aos fins de semana um tom ligeiramente diferente.
 
-O calendário mostra um ano inteiro (escolhido no topo: ano atual e os dois seguintes; em dezembro abre já no ano seguinte). Os dias que já passaram ficam a cinzento e não se podem marcar. Há duas vistas:
+O calendário mostra um ano inteiro (escolhido no topo: ano atual e os dois seguintes; em dezembro abre já no ano seguinte). Os dias que já passaram ficam a cinzento e não se podem marcar. No telemóvel, ao abrir o Calendário, a página salta logo para o mês de hoje. Há duas vistas:
 
 - **Os meus dias**: para marcar o teu estado.
   Com rato, clica ou arrasta sobre os dias.
