@@ -39,6 +39,7 @@ const state =
     allHiddenPeople: new Set(),
     drag: null,                                                 // { anchor, current } while selecting
     tapStart: '',                                               // first tapped day of a two-tap selection
+    sheetDate: '',                                              // day shown in the group-view detail panel
     lastPointer: 'mouse',                                       // pointerType of the last press on the calendar
     highlight: null,                                            // { start, end } of the clicked suggestion
     saving: false
@@ -74,6 +75,12 @@ const el =
     tapBar: document.getElementById('tap-bar'),
     tapBarText: document.getElementById('tap-bar-text'),
     tapCancel: document.getElementById('tap-cancel'),
+    daySheet: document.getElementById('day-sheet'),
+    daySheetHoliday: document.getElementById('day-sheet-holiday'),
+    daySheetTitle: document.getElementById('day-sheet-title'),
+    daySheetSummary: document.getElementById('day-sheet-summary'),
+    daySheetGroups: document.getElementById('day-sheet-groups'),
+    daySheetClose: document.getElementById('day-sheet-close'),
     calendar: document.getElementById('calendar'),
     loginDialog: document.getElementById('login-dialog'),
     loginForm: document.getElementById('login-form'),
@@ -346,6 +353,7 @@ function render()
     renderYearPicker();
     renderToolbar();
     renderCalendar();
+    renderDaySheet();
     renderSuggestions();
     renderAll();
 }
@@ -384,6 +392,7 @@ function renderYearPicker()
             state.year = year;
             state.highlight = null;
             state.tapStart = '';
+            state.sheetDate = '';
             state.allMonth = defaultMonth(year);
             render();
         });
@@ -417,7 +426,7 @@ function hintText(isMe)
         {
             return 'Quanto mais escuro, mais amigos podem. Toca num dia para ver quem.';
         }
-        return 'Quanto mais escuro, mais amigos podem. Passa o rato por cima de um dia para ver quem.';
+        return 'Quanto mais escuro, mais amigos podem. Passa o rato por cima de um dia, ou clica, para ver quem.';
     }
     if (touch)
     {
@@ -603,36 +612,135 @@ function decorateGroupDay(cell, date, context)
     {
         cell.classList.add('has-no');
     }
-    cell.title = buildTooltip(date, people, info, confirmed);
-    if (cell.dataset.holiday)
+    if (date === state.sheetDate)
     {
-        cell.title = cell.dataset.holiday + '\n' + cell.title;
+        cell.classList.add('sheet-day');
+    }
+    cell.title = buildTooltip(buildDayDetails(date, people, info, cell.dataset.holiday || ''));
+}
+
+
+/**
+ * What the group knows about one day, shared by the hover tooltip and the tap panel so both always agree.
+ * groups only lists states somebody is in; with no answers at all, everybody is "Sem resposta".
+ */
+function buildDayDetails(date, people, info, holiday)
+{
+    let confirmed = 0;
+    const groups = [];
+    if (info)
+    {
+        confirmed = info.marcado.length + info.posso.length;
+        const all =
+        [
+            { key: 'marcado', label: 'Férias marcadas', list: info.marcado },
+            { key: 'posso', label: 'Podem tirar', list: info.posso },
+            { key: 'nao', label: 'Não podem', list: info.nao },
+            { key: 'unknown', label: 'Sem resposta', list: info.unknown }
+        ];
+        for (const group of all)
+        {
+            if (group.list.length > 0)
+            {
+                groups.push({ key: group.key, label: group.label, names: namesOf(group.list) });
+            }
+        }
+    }
+    else if (people.length > 0)
+    {
+        groups.push({ key: 'unknown', label: 'Sem resposta', names: namesOf(people) });
+    }
+    return {
+        answered: Boolean(info),
+        title: formatDate(date),
+        holiday: holiday,
+        summary: confirmed + ' de ' + people.length + ' podem',
+        groups: groups
+    };
+}
+
+
+// The hover tooltip keeps its old shape: no "Sem resposta" line when nobody answered that day.
+function buildTooltip(details)
+{
+    const lines = [];
+    if (details.holiday)
+    {
+        lines.push(details.holiday);
+    }
+    lines.push(details.title + ' · ' + details.summary);
+    if (!details.answered)
+    {
+        return lines.join('\n');
+    }
+    for (const group of details.groups)
+    {
+        lines.push(group.label + ': ' + group.names);
+    }
+    return lines.join('\n');
+}
+
+
+function openDaySheet(date)
+{
+    state.sheetDate = date;
+    renderDaySheet();
+    for (const cell of el.calendar.querySelectorAll('.day'))
+    {
+        cell.classList.toggle('sheet-day', cell.dataset.date === date);
     }
 }
 
 
-function buildTooltip(date, people, info, confirmed)
+function closeDaySheet()
 {
-    const lines = [formatDate(date) + ' · ' + confirmed + ' de ' + people.length + ' podem'];
-    if (!info)
+    if (!state.sheetDate)
     {
-        return lines.join('\n');
+        return;
     }
-    const groups =
-    [
-        ['Férias marcadas', info.marcado],
-        ['Podem tirar', info.posso],
-        ['Não podem', info.nao],
-        ['Sem resposta', info.unknown]
-    ];
-    for (const [label, list] of groups)
+    state.sheetDate = '';
+    renderDaySheet();
+    for (const cell of el.calendar.querySelectorAll('.day.sheet-day'))
     {
-        if (list.length > 0)
-        {
-            lines.push(label + ': ' + namesOf(list));
-        }
+        cell.classList.remove('sheet-day');
     }
-    return lines.join('\n');
+}
+
+
+function renderDaySheet()
+{
+    const date = state.sheetDate;
+    if (!date || state.view !== 'group' || state.page !== 'calendario')
+    {
+        el.daySheet.hidden = true;
+        return;
+    }
+    const people = state.group.pessoas;
+    const info = dayAvailability(people, state.group.dias).get(date);
+    const holiday = portugueseHolidays(state.year).get(date);
+    let holidayName = '';
+    if (holiday)
+    {
+        holidayName = holiday.optional ? holiday.name + ' (facultativo)' : holiday.name;
+    }
+    const details = buildDayDetails(date, people, info, holidayName);
+
+    el.daySheetHoliday.textContent = details.holiday;
+    el.daySheetHoliday.hidden = !details.holiday;
+    el.daySheetTitle.textContent = details.title;
+    el.daySheetSummary.textContent = details.summary;
+    el.daySheetGroups.replaceChildren();
+    for (const group of details.groups)
+    {
+        const term = document.createElement('dt');
+        term.className = 'g-' + group.key;
+        term.textContent = group.label;
+        const names = document.createElement('dd');
+        names.textContent = group.names;
+        el.daySheetGroups.appendChild(term);
+        el.daySheetGroups.appendChild(names);
+    }
+    el.daySheet.hidden = false;
 }
 
 
@@ -1150,12 +1258,18 @@ function onPointerMove(event)
 // The browser fires click only for a tap, never at the end of a scroll, which is what keeps scrolling safe.
 function onCalendarClick(event)
 {
-    if (state.lastPointer === 'mouse' || state.view !== 'me')
+    const cell = event.target.closest('.day');
+    if (!cell || cell.classList.contains('past'))
     {
         return;
     }
-    const cell = event.target.closest('.day');
-    if (!cell || cell.classList.contains('past'))
+    // In the group view any click or tap opens the day panel; there is nothing to mark there.
+    if (state.view === 'group')
+    {
+        openDaySheet(cell.dataset.date);
+        return;
+    }
+    if (state.lastPointer === 'mouse')
     {
         return;
     }
@@ -1371,6 +1485,7 @@ function bindEvents()
     el.calendar.addEventListener('pointerdown', onPointerDown);
     el.calendar.addEventListener('click', onCalendarClick);
     el.tapCancel.addEventListener('click', clearTapStart);
+    el.daySheetClose.addEventListener('click', closeDaySheet);
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', () =>
@@ -1398,6 +1513,7 @@ function bindEvents()
         {
             state.view = tab.dataset.view;
             state.tapStart = '';
+            state.sheetDate = '';
             render();
         });
     }
@@ -1440,15 +1556,22 @@ function bindEvents()
     });
     document.addEventListener('keydown', (event) =>
     {
-        if (event.key === 'Escape' && el.drawer.classList.contains('open'))
+        if (event.key !== 'Escape')
+        {
+            return;
+        }
+        if (el.drawer.classList.contains('open'))
         {
             closeDrawer();
+            return;
         }
+        closeDaySheet();
     });
     window.addEventListener('hashchange', () =>
     {
         state.page = pageFromHash();
         state.tapStart = '';
+        state.sheetDate = '';
         render();
         window.scrollTo(0, 0);
         scrollToPendingDate();

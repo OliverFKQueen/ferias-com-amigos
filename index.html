@@ -143,6 +143,19 @@
                 <span id="tap-bar-text"></span>
                 <button id="tap-cancel" type="button" class="ghost">Cancelar</button>
             </div>
+            <aside id="day-sheet" class="day-sheet" aria-labelledby="day-sheet-title" hidden>
+                <div class="day-sheet-head">
+                    <div>
+                        <p id="day-sheet-holiday" class="day-sheet-holiday" hidden></p>
+                        <h3 id="day-sheet-title"></h3>
+                        <p id="day-sheet-summary" class="sub"></p>
+                    </div>
+                    <button id="day-sheet-close" class="icon-btn" type="button" aria-label="Fechar">
+                        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+                    </button>
+                </div>
+                <dl id="day-sheet-groups" class="day-sheet-groups"></dl>
+            </aside>
         </section>
     </main>
 

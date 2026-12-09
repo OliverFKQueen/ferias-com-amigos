@@ -740,6 +740,123 @@ body:has(.tap-bar:not([hidden])) .page
     padding-bottom: 120px;
 }
 
+body:has(.day-sheet:not([hidden])) .page
+{
+    padding-bottom: 320px;
+}
+
+.day.sheet-day
+{
+    box-shadow: 0 0 0 2px var(--ink);
+    z-index: 1;
+}
+
+/* Group view detail panel: a bottom sheet on phones, a floating card from tablet up. */
+.day-sheet
+{
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-height: 60vh;
+    overflow-y: auto;
+    padding: 18px 20px calc(20px + env(safe-area-inset-bottom));
+    border-radius: 20px 20px 0 0;
+    background: var(--surface);
+    box-shadow: 0 -12px 40px rgba(17, 17, 19, 0.16);
+    z-index: 30;
+}
+
+.day-sheet[hidden]
+{
+    display: none;
+}
+
+.day-sheet-head
+{
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.day-sheet-head h3
+{
+    margin: 0;
+    font-size: 1.15rem;
+}
+
+.day-sheet-head .sub
+{
+    margin: 2px 0 0;
+}
+
+.day-sheet-holiday
+{
+    margin: 0 0 4px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #b45309;
+}
+
+.day-sheet-groups
+{
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 8px 14px;
+    margin: 0;
+    font-size: 0.92rem;
+}
+
+.day-sheet-groups dt
+{
+    display: flex;
+    align-items: center;
+    align-self: start;
+    line-height: 1.4;
+    gap: 8px;
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+.day-sheet-groups dt::before
+{
+    content: "";
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    background: var(--h0);
+    box-shadow: inset 0 0 0 1px rgba(17, 17, 19, 0.12);
+}
+
+.day-sheet-groups dt.g-marcado::before { background: var(--marcado); }
+.day-sheet-groups dt.g-posso::before   { background: var(--posso); }
+.day-sheet-groups dt.g-nao::before     { background: var(--nao); box-shadow: inset 0 0 0 1px var(--nao-ink); }
+
+.day-sheet-groups dd
+{
+    margin: 0;
+    line-height: 1.4;
+    color: var(--ink);
+}
+
+@media (min-width: 761px)
+{
+    .day-sheet
+    {
+        left: 50%;
+        right: auto;
+        bottom: 16px;
+        width: 420px;
+        transform: translateX(-50%);
+        border-radius: 20px;
+        box-shadow: 0 16px 48px rgba(17, 17, 19, 0.2);
+    }
+}
+
 .tap-bar span
 {
     flex: 1;
