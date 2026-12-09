@@ -1,6 +1,7 @@
 import { getGroup, login, addPerson, setDays, isDemo } from './api.js';
 import { rankWindows, dayAvailability, addDays, toIso } from './ranking.js';
 import { portugueseHolidays } from './holidays.js';
+import { dateRange, tapDay } from './selection.js';
 
 const POLL_MS = 60000;
 const MAX_SELECTION = 400;                                      // matches the guard in definir_dias
@@ -1028,32 +1029,6 @@ function buildAllFoot(people, dates, columnClass, index)
 
 // #region Drag selection
 
-// Past days are never part of a selection.
-function dateRange(a, b)
-{
-    let from = a;
-    let to = b;
-    if (from > to)
-    {
-        from = b;
-        to = a;
-    }
-    const today = todayIso();
-    if (from < today)
-    {
-        from = today;
-    }
-    const dates = [];
-    let current = from;
-    while (current <= to && dates.length <= MAX_SELECTION)
-    {
-        dates.push(current);
-        current = addDays(current, 1);
-    }
-    return dates;
-}
-
-
 function paintSelection()
 {
     let from = '';
@@ -1126,7 +1101,7 @@ function onPointerUp()
     {
         return;
     }
-    const dates = dateRange(state.drag.anchor, state.drag.current);
+    const dates = dateRange(state.drag.anchor, state.drag.current, todayIso(), MAX_SELECTION);
     state.drag = null;
     applySelection(dates);
 }
