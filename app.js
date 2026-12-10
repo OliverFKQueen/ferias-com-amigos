@@ -1447,6 +1447,12 @@ function renderSettings()
 {
     const me = findPerson(state.me);
     el.settingsHint.hidden = Boolean(me);
+
+    // The 60 s poll re-renders everything: rebuilding a select the user has open would close it under their finger.
+    if (el.settingsPeople.contains(document.activeElement) && !state.saving)
+    {
+        return;
+    }
     el.settingsPeople.replaceChildren();
 
     // Me first: changing my own company is the common case.
@@ -1540,6 +1546,12 @@ async function changeCountry(person, country)
     {
         state.saving = false;
         render();
+        // The list was rebuilt (and disabled) while saving; keep keyboard users on the select they just changed.
+        const select = document.getElementById('country-' + person.id);
+        if (select)
+        {
+            select.focus();
+        }
     }
 }
 
