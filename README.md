@@ -75,6 +75,9 @@ update pessoas set senha_hash = _hash_senha('nova password') where nome = 'Danie
 
 Para remover alguém: `delete from pessoas where nome = 'Nome';` (apaga também os seus dias).
 
+Quando uma versão nova do site traz alterações a `supabase/schema.sql` (por exemplo, a coluna `pais` dos feriados), é preciso corrê-lo de novo no SQL Editor; não apaga dados.
+Até lá, o site assume Portugal para todos e mudar o país dá erro.
+
 ## Publicar
 
 Qualquer alojamento de ficheiros estáticos serve. Com GitHub Pages:
