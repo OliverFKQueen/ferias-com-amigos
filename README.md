@@ -11,11 +11,21 @@ Cada pessoa marca os seus dias:
 | Não posso | Indisponível |
 | (sem marca) | Ainda não respondeu |
 
-O menu ☰ no canto superior esquerdo dá acesso a três páginas: **Calendário** (página principal, `#calendario`), **Todos** (`#todos`) e **Melhores datas** (`#melhores`).
+O menu ☰ no canto superior esquerdo dá acesso a quatro páginas: **Calendário** (página principal, `#calendario`), **Todos** (`#todos`), **Melhores datas** (`#melhores`) e **Definições** (`#definicoes`).
 
 A página **Todos** mostra uma grelha mês a mês, com uma linha por pessoa e uma coluna por dia, com o que cada um marcou. Filtra por mês, por estado e por pessoas. No telemóvel, os filtros de estado e de pessoas ficam recolhidos num botão **Filtros**, que indica quantos estão ocultos. A última linha, "Podem", conta quantos dos selecionados têm férias marcadas ou podem tirar, e mostra ✓ quando todos podem.
 
-O calendário assinala os feriados nacionais (canto laranja; o Carnaval, facultativo, com um canto mais claro) e dá aos fins de semana um tom ligeiramente diferente.
+O calendário assinala os feriados com um fundo âmbar e a bandeira do país no canto do dia.
+O Carnaval, facultativo, tem a bandeira esbatida e nenhum fundo.
+Os fins de semana têm um tom ligeiramente diferente.
+
+Cada pessoa vê os feriados do país da sua empresa: Portugal (por defeito) ou Inglaterra.
+O país escolhe-se na página **Definições**, onde qualquer pessoa com sessão iniciada pode mudar o seu e o dos outros.
+Em "Os meus dias" aparecem só os feriados do teu país.
+Na vista Grupo aparecem os de todos os países do grupo, com a bandeira de cada um.
+Na página Todos, cada linha só fica a âmbar nos feriados da empresa dessa pessoa.
+Os feriados de Inglaterra seguem as regras do gov.uk, com dias de compensação, mas os feriados pontuais (jubileus, coroações) não entram, porque não seguem regra nenhuma.
+Os feriados não mudam o cálculo das melhores datas.
 
 O calendário mostra um ano inteiro (escolhido no topo: ano atual e os dois seguintes; em dezembro abre já no ano seguinte). Os dias que já passaram ficam a cinzento e não se podem marcar. No telemóvel, ao abrir o Calendário, a página salta logo para o mês de hoje. Há duas vistas:
 
@@ -78,8 +88,9 @@ Qualquer alojamento de ficheiros estáticos serve. Com GitHub Pages:
 A chave em `config.js` é pública por natureza. A proteção funciona assim:
 
 - todas as tabelas têm RLS ativo e nenhuma política, por isso a chave pública não lê nem escreve diretamente;
-- o acesso passa apenas pelas funções `obter_grupo`, `entrar`, `adicionar_pessoa`, `remover_pessoa` e `definir_dias`, que exigem o código do grupo;
-- alterar os dias de uma pessoa exige a password dessa pessoa, verificada no servidor (guardada como hash SHA-256).
+- o acesso passa apenas pelas funções `obter_grupo`, `entrar`, `adicionar_pessoa`, `remover_pessoa`, `definir_dias` e `definir_pais`, que exigem o código do grupo;
+- alterar os dias de uma pessoa exige a password dessa pessoa, verificada no servidor (guardada como hash SHA-256);
+- mudar o país dos feriados de alguém exige a password de quem faz a mudança, e só funciona dentro do mesmo grupo.
 
 Limitação a ter presente: como a password é o nome, qualquer amigo que saiba isso consegue entrar como outro. Serve para evitar enganos, não para impedir quem queira fazer batota. Quem tiver o link do grupo vê os dias de todos. Se o link se espalhar, gera-se um código novo:
 
@@ -92,10 +103,11 @@ update grupos set codigo = replace(gen_random_uuid()::text, '-', '') where nome 
 | Ficheiro | Papel |
 |---|---|
 | `index.html`, `styles.css` | Página e estilos |
-| `app.js` | Estado, calendário anual, vistas, seleção por arrasto ou toques, painel do dia, melhores datas, login |
+| `app.js` | Estado, calendário anual, vistas, seleção por arrasto ou toques, painel do dia, melhores datas, definições, login |
 | `api.js` | Chamadas às funções Supabase, ou backend demo em `localStorage` |
 | `ranking.js` | Lógica pura de disponibilidade e ordenação das janelas |
 | `selection.js` | Lógica pura da seleção de dias (intervalo e dois toques) |
+| `holidays.js` | Feriados por país: Portugal (com Carnaval facultativo) e Inglaterra (com dias de compensação) |
 | `config.js` | URL e chave do Supabase |
 | `supabase/schema.sql` | Tabelas, RLS, funções, grupo inicial e nomes de base (pode ser corrido de novo sem perder dados) |
 | `tests/` | Testes da lógica (`npm test`, Node 18 ou superior) |

@@ -54,6 +54,13 @@
                     <small>Onde todos (ou quase) podem ir</small>
                 </span>
             </a>
+            <a href="#definicoes" class="nav-link" data-page="definicoes">
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 21V4M5 4.5c4-2 6 2 10 0s4 0 4 0v9s-1-2-4 0-6-2-10 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+                <span>
+                    <strong>Definições</strong>
+                    <small>Feriados da empresa de cada pessoa</small>
+                </span>
+            </a>
         </nav>
         <button id="drawer-switch" class="drawer-switch ghost" type="button">Trocar de pessoa</button>
     </aside>
@@ -111,7 +118,17 @@
                 <span><i class="sw-cell s-posso"></i>Posso tirar</span>
                 <span><i class="sw-cell s-nao"></i>Não posso</span>
                 <span><i class="lg lg-weekend"></i>Fim de semana</span>
-                <span><i class="lg lg-holiday"></i>Feriado</span>
+                <span id="all-legend-holidays" class="legend-holidays"></span>
+            </div>
+        </section>
+
+        <section id="page-definicoes" class="settings" aria-labelledby="settings-title" hidden>
+            <h2 id="settings-title" class="page-title">Definições</h2>
+            <div class="settings-card">
+                <h3>Feriados</h3>
+                <p class="sub">Cada pessoa vê no calendário os feriados do país da sua empresa. Por defeito são os de Portugal. Qualquer pessoa do grupo pode mudar o país de outra.</p>
+                <p id="settings-hint" class="settings-hint" hidden>Entra com o teu nome para poderes mudar.</p>
+                <ul id="settings-people" class="settings-people"></ul>
             </div>
         </section>
 
@@ -140,8 +157,7 @@
                 <p id="tool-hint" class="sub hint">Escolhe um estado e clica ou arrasta sobre os dias.</p>
                 <div class="cal-legend">
                     <span><i class="lg lg-weekend"></i>Fim de semana</span>
-                    <span><i class="lg lg-holiday"></i>Feriado</span>
-                    <span><i class="lg lg-holiday-optional"></i>Carnaval (facultativo)</span>
+                    <span id="cal-legend-holidays" class="legend-holidays"></span>
                 </div>
             </div>
             <div id="calendar" class="calendar"></div>
