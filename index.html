@@ -75,7 +75,7 @@
         <section id="page-todos" class="all" aria-labelledby="all-title" hidden>
             <h2 id="all-title" class="page-title">Todos</h2>
 
-            <div class="filters">
+            <div id="all-filters" class="filters">
                 <div class="filter">
                     <span class="filter-label">Mês</span>
                     <div class="month-nav">
@@ -84,16 +84,22 @@
                         <button id="all-next" class="icon-btn small" type="button" aria-label="Mês seguinte">&rsaquo;</button>
                     </div>
                 </div>
-                <div class="filter">
-                    <span class="filter-label">Estado</span>
-                    <div id="all-states" class="chips"></div>
-                </div>
-                <div class="filter">
-                    <span class="filter-label">Pessoas
-                        <button id="all-people-all" class="link" type="button">todas</button>
-                        <button id="all-people-none" class="link" type="button">nenhuma</button>
-                    </span>
-                    <div id="all-people" class="chips"></div>
+                <button id="all-filters-toggle" class="filters-toggle" type="button" aria-expanded="false" aria-controls="all-filters-more">Filtros</button>
+                <div id="all-filters-more" class="filters-more">
+                    <div class="filter">
+                        <span class="filter-label">Estado</span>
+                        <div id="all-states" class="chips"></div>
+                    </div>
+                    <div class="filter">
+                        <span class="filter-label">
+                            <span>Pessoas</span>
+                            <span class="filter-links">
+                                <button id="all-people-all" class="link" type="button">todas</button>
+                                <button id="all-people-none" class="link" type="button">nenhuma</button>
+                            </span>
+                        </span>
+                        <div id="all-people" class="chips"></div>
+                    </div>
                 </div>
             </div>
 
@@ -139,6 +145,23 @@
                 </div>
             </div>
             <div id="calendar" class="calendar"></div>
+            <div id="tap-bar" class="tap-bar" role="status" hidden>
+                <span id="tap-bar-text"></span>
+                <button id="tap-cancel" type="button" class="ghost">Cancelar</button>
+            </div>
+            <aside id="day-sheet" class="day-sheet" aria-labelledby="day-sheet-title" hidden>
+                <div class="day-sheet-head">
+                    <div>
+                        <p id="day-sheet-holiday" class="day-sheet-holiday" hidden></p>
+                        <h3 id="day-sheet-title"></h3>
+                        <p id="day-sheet-summary" class="sub"></p>
+                    </div>
+                    <button id="day-sheet-close" class="icon-btn" type="button" aria-label="Fechar">
+                        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+                    </button>
+                </div>
+                <dl id="day-sheet-groups" class="day-sheet-groups"></dl>
+            </aside>
         </section>
     </main>
 

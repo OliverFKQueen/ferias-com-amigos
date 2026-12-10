@@ -26,9 +26,10 @@ Calendário partilhado para um grupo de amigos marcar dias de férias e encontra
 
 | Ficheiro | Papel |
 |---|---|
-| `app.js` | Estado, páginas por hash (`#calendario`, `#todos`, `#melhores`), calendário anual, arrasto, login |
+| `app.js` | Estado, páginas por hash (`#calendario`, `#todos`, `#melhores`), calendário anual, arrasto (rato) ou dois toques (toque e caneta), painel do dia, login |
 | `api.js` | RPCs Supabase ou backend demo |
 | `ranking.js` | Lógica pura: disponibilidade por dia e ordenação das janelas |
+| `selection.js` | Lógica pura da seleção: intervalo de datas e marcação por dois toques |
 | `holidays.js` | Feriados nacionais de Portugal (Páscoa pelo algoritmo gregoriano anónimo; Carnaval facultativo) |
 | `tests/` | `node:test`, sem dependências |
 

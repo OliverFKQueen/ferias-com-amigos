@@ -13,14 +13,17 @@ Cada pessoa marca os seus dias:
 
 O menu ☰ no canto superior esquerdo dá acesso a três páginas: **Calendário** (página principal, `#calendario`), **Todos** (`#todos`) e **Melhores datas** (`#melhores`).
 
-A página **Todos** mostra uma grelha mês a mês, com uma linha por pessoa e uma coluna por dia, com o que cada um marcou. Filtra por mês, por estado e por pessoas. A última linha, "Podem", conta quantos dos selecionados têm férias marcadas ou podem tirar, e mostra ✓ quando todos podem.
+A página **Todos** mostra uma grelha mês a mês, com uma linha por pessoa e uma coluna por dia, com o que cada um marcou. Filtra por mês, por estado e por pessoas. No telemóvel, os filtros de estado e de pessoas ficam recolhidos num botão **Filtros**, que indica quantos estão ocultos. A última linha, "Podem", conta quantos dos selecionados têm férias marcadas ou podem tirar, e mostra ✓ quando todos podem.
 
 O calendário assinala os feriados nacionais (canto laranja; o Carnaval, facultativo, com um canto mais claro) e dá aos fins de semana um tom ligeiramente diferente.
 
-O calendário mostra um ano inteiro (escolhido no topo: ano atual e os dois seguintes; em dezembro abre já no ano seguinte). Os dias que já passaram ficam a cinzento e não se podem marcar. Há duas vistas:
+O calendário mostra um ano inteiro (escolhido no topo: ano atual e os dois seguintes; em dezembro abre já no ano seguinte). Os dias que já passaram ficam a cinzento e não se podem marcar. No telemóvel, ao abrir o Calendário, a página salta logo para o mês de hoje. Há duas vistas:
 
-- **Os meus dias**: para marcar o teu estado, clicando ou arrastando.
-- **Grupo**: mapa de calor, mais escuro quanto mais amigos podem (verde forte = todos). Um ponto vermelho indica que alguém não pode. Passar o rato por cima mostra os nomes.
+- **Os meus dias**: para marcar o teu estado.
+  Com rato, clica ou arrasta sobre os dias.
+  No telemóvel ou no tablet, toca no primeiro dia e depois no último (ou duas vezes no mesmo, para marcar só esse); assim o scroll continua livre.
+  Uma barra no fundo do ecrã lembra o dia de início e deixa cancelar.
+- **Grupo**: mapa de calor, mais escuro quanto mais amigos podem (verde forte = todos). Um ponto vermelho indica que alguém não pode. Passar o rato por cima mostra os nomes, e clicar ou tocar num dia abre um painel com quem pode, quem não pode e quem ainda não respondeu.
 
 A página "Melhores datas" mostra até 9 janelas para a duração escolhida (3, 5, 7, 10 ou 14 dias), ordenadas por:
 
@@ -89,11 +92,12 @@ update grupos set codigo = replace(gen_random_uuid()::text, '-', '') where nome 
 | Ficheiro | Papel |
 |---|---|
 | `index.html`, `styles.css` | Página e estilos |
-| `app.js` | Estado, calendário anual, vistas, seleção por arrasto, melhores datas, login |
+| `app.js` | Estado, calendário anual, vistas, seleção por arrasto ou toques, painel do dia, melhores datas, login |
 | `api.js` | Chamadas às funções Supabase, ou backend demo em `localStorage` |
 | `ranking.js` | Lógica pura de disponibilidade e ordenação das janelas |
+| `selection.js` | Lógica pura da seleção de dias (intervalo e dois toques) |
 | `config.js` | URL e chave do Supabase |
 | `supabase/schema.sql` | Tabelas, RLS, funções, grupo inicial e nomes de base (pode ser corrido de novo sem perder dados) |
-| `tests/ranking.test.js` | Testes da lógica (`npm test`, Node 18 ou superior) |
+| `tests/` | Testes da lógica (`npm test`, Node 18 ou superior) |
 
-Os dados são atualizados automaticamente a cada 60 segundos, ou com o botão **Atualizar**.
+Os dados são atualizados automaticamente a cada 60 segundos, ou ao recarregar a página.

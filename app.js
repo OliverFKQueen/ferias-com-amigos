@@ -1,6 +1,7 @@
 import { getGroup, login, addPerson, setDays, isDemo } from './api.js';
 import { rankWindows, dayAvailability, addDays, toIso } from './ranking.js';
 import { portugueseHolidays } from './holidays.js';
+import { dateRange, tapDay } from './selection.js';
 
 const POLL_MS = 60000;
 const MAX_SELECTION = 400;                                      // matches the guard in definir_dias
@@ -37,8 +38,13 @@ const state =
     allStates: new Set(['marcado', 'posso', 'nao']),
     allHiddenPeople: new Set(),
     drag: null,                                                 // { anchor, current } while selecting
+    tapStart: '',                                               // first tapped day of a two-tap selection
+    sheetDate: '',                                              // day shown in the group-view detail panel
+    lastPointer: 'mouse',                                       // pointerType of the last press on the calendar
     highlight: null,                                            // { start, end } of the clicked suggestion
-    saving: false
+    saving: false,
+    loaded: false,                                              // background polls must not repeat first-load behaviour
+    openedOnToday: false                                        // the calendar jumps to today's month only once per load
 };
 
 const el =
@@ -65,9 +71,21 @@ const el =
     allStates: document.getElementById('all-states'),
     allPeople: document.getElementById('all-people'),
     allGrid: document.getElementById('all-grid'),
+    allFilters: document.getElementById('all-filters'),
+    allFiltersToggle: document.getElementById('all-filters-toggle'),
+    top: document.querySelector('.top'),
     meTools: document.getElementById('me-tools'),
     groupLegend: document.getElementById('group-legend'),
     toolHint: document.getElementById('tool-hint'),
+    tapBar: document.getElementById('tap-bar'),
+    tapBarText: document.getElementById('tap-bar-text'),
+    tapCancel: document.getElementById('tap-cancel'),
+    daySheet: document.getElementById('day-sheet'),
+    daySheetHoliday: document.getElementById('day-sheet-holiday'),
+    daySheetTitle: document.getElementById('day-sheet-title'),
+    daySheetSummary: document.getElementById('day-sheet-summary'),
+    daySheetGroups: document.getElementById('day-sheet-groups'),
+    daySheetClose: document.getElementById('day-sheet-close'),
     calendar: document.getElementById('calendar'),
     loginDialog: document.getElementById('login-dialog'),
     loginForm: document.getElementById('login-form'),
@@ -205,11 +223,17 @@ async function reload()
     try
     {
         state.group = await getGroup(code);
+        const firstLoad = !state.loaded;
+        state.loaded = true;
         if (state.me && !findPerson(state.me))
         {
             logout();
         }
         render();
+        if (firstLoad)
+        {
+            openOnTodayOnce();
+        }
         if (!state.me)
         {
             openLogin(false);
@@ -253,6 +277,7 @@ function saveSession(id, password)
 {
     state.me = id;
     state.password = password;
+    clearTapStart();
     localStorage.setItem(sessionKey, JSON.stringify({ id: id, senha: password }));
 }
 
@@ -261,6 +286,7 @@ function logout()
 {
     state.me = '';
     state.password = '';
+    clearTapStart();
     localStorage.removeItem(sessionKey);
 }
 
@@ -340,6 +366,7 @@ function render()
     renderYearPicker();
     renderToolbar();
     renderCalendar();
+    renderDaySheet();
     renderSuggestions();
     renderAll();
 }
@@ -377,8 +404,11 @@ function renderYearPicker()
         {
             state.year = year;
             state.highlight = null;
+            state.tapStart = '';
+            state.sheetDate = '';
             state.allMonth = defaultMonth(year);
             render();
+            scrollToCurrentMonth(true);
         });
         el.yearPicker.appendChild(button);
     }
@@ -394,15 +424,51 @@ function renderToolbar()
     const isMe = state.view === 'me';
     el.meTools.hidden = !isMe;
     el.groupLegend.hidden = isMe;
-    if (isMe)
-    {
-        el.toolHint.textContent = 'Escolhe um estado e clica ou arrasta sobre os dias.';
-    }
-    else
-    {
-        el.toolHint.textContent = 'Quanto mais escuro, mais amigos podem. Passa o rato por cima de um dia para ver quem.';
-    }
+    el.toolHint.textContent = hintText(isMe);
+    renderTapBar(isMe);
     el.calendar.classList.toggle('view-group', !isMe);
+}
+
+
+// Touch screens get their own wording: there is no hover and no drag there.
+function hintText(isMe)
+{
+    const touch = window.matchMedia('(any-pointer: coarse)').matches;
+    const mouse = window.matchMedia('(any-pointer: fine)').matches;
+    if (!isMe)
+    {
+        if (touch && mouse)
+        {
+            return 'Quanto mais escuro, mais amigos podem. Passa o rato, clica ou toca num dia para ver quem.';
+        }
+        if (touch)
+        {
+            return 'Quanto mais escuro, mais amigos podem. Toca num dia para ver quem.';
+        }
+        return 'Quanto mais escuro, mais amigos podem. Passa o rato por cima de um dia, ou clica, para ver quem.';
+    }
+    if (touch && mouse)
+    {
+        return 'Escolhe um estado e arrasta com o rato, ou toca no primeiro e no último dia.';
+    }
+    if (touch)
+    {
+        return 'Escolhe um estado e toca no primeiro e no último dia.';
+    }
+    return 'Escolhe um estado e clica ou arrasta sobre os dias.';
+}
+
+
+// Fixed to the bottom of the screen: after scrolling to another month the hint above is out of sight.
+function renderTapBar(isMe)
+{
+    if (!isMe || !state.tapStart)
+    {
+        el.tapBar.hidden = true;
+        return;
+    }
+    el.tapBarText.textContent = 'Desde ' + formatDate(state.tapStart) + '. Toca no último dia, ou no mesmo para marcar só esse.';
+    el.tapBar.hidden = false;
 }
 
 
@@ -569,36 +635,135 @@ function decorateGroupDay(cell, date, context)
     {
         cell.classList.add('has-no');
     }
-    cell.title = buildTooltip(date, people, info, confirmed);
-    if (cell.dataset.holiday)
+    if (date === state.sheetDate)
     {
-        cell.title = cell.dataset.holiday + '\n' + cell.title;
+        cell.classList.add('sheet-day');
+    }
+    cell.title = buildTooltip(buildDayDetails(date, people, info, cell.dataset.holiday || ''));
+}
+
+
+/**
+ * What the group knows about one day, shared by the hover tooltip and the tap panel so both always agree.
+ * groups only lists states somebody is in; with no answers at all, everybody is "Sem resposta".
+ */
+function buildDayDetails(date, people, info, holiday)
+{
+    let confirmed = 0;
+    const groups = [];
+    if (info)
+    {
+        confirmed = info.marcado.length + info.posso.length;
+        const all =
+        [
+            { key: 'marcado', label: 'Férias marcadas', list: info.marcado },
+            { key: 'posso', label: 'Podem tirar', list: info.posso },
+            { key: 'nao', label: 'Não podem', list: info.nao },
+            { key: 'unknown', label: 'Sem resposta', list: info.unknown }
+        ];
+        for (const group of all)
+        {
+            if (group.list.length > 0)
+            {
+                groups.push({ key: group.key, label: group.label, names: namesOf(group.list) });
+            }
+        }
+    }
+    else if (people.length > 0)
+    {
+        groups.push({ key: 'unknown', label: 'Sem resposta', names: namesOf(people) });
+    }
+    return {
+        answered: Boolean(info),
+        title: formatDate(date),
+        holiday: holiday,
+        summary: confirmed + ' de ' + people.length + ' podem',
+        groups: groups
+    };
+}
+
+
+// The hover tooltip keeps its old shape: no "Sem resposta" line when nobody answered that day.
+function buildTooltip(details)
+{
+    const lines = [];
+    if (details.holiday)
+    {
+        lines.push(details.holiday);
+    }
+    lines.push(details.title + ' · ' + details.summary);
+    if (!details.answered)
+    {
+        return lines.join('\n');
+    }
+    for (const group of details.groups)
+    {
+        lines.push(group.label + ': ' + group.names);
+    }
+    return lines.join('\n');
+}
+
+
+function openDaySheet(date)
+{
+    state.sheetDate = date;
+    renderDaySheet();
+    for (const cell of el.calendar.querySelectorAll('.day'))
+    {
+        cell.classList.toggle('sheet-day', cell.dataset.date === date);
     }
 }
 
 
-function buildTooltip(date, people, info, confirmed)
+function closeDaySheet()
 {
-    const lines = [formatDate(date) + ' · ' + confirmed + ' de ' + people.length + ' podem'];
-    if (!info)
+    if (!state.sheetDate)
     {
-        return lines.join('\n');
+        return;
     }
-    const groups =
-    [
-        ['Férias marcadas', info.marcado],
-        ['Podem tirar', info.posso],
-        ['Não podem', info.nao],
-        ['Sem resposta', info.unknown]
-    ];
-    for (const [label, list] of groups)
+    state.sheetDate = '';
+    renderDaySheet();
+    for (const cell of el.calendar.querySelectorAll('.day.sheet-day'))
     {
-        if (list.length > 0)
-        {
-            lines.push(label + ': ' + namesOf(list));
-        }
+        cell.classList.remove('sheet-day');
     }
-    return lines.join('\n');
+}
+
+
+function renderDaySheet()
+{
+    const date = state.sheetDate;
+    if (!date || state.view !== 'group' || state.page !== 'calendario')
+    {
+        el.daySheet.hidden = true;
+        return;
+    }
+    const people = state.group.pessoas;
+    const info = dayAvailability(people, state.group.dias).get(date);
+    const holiday = portugueseHolidays(state.year).get(date);
+    let holidayName = '';
+    if (holiday)
+    {
+        holidayName = holiday.optional ? holiday.name + ' (facultativo)' : holiday.name;
+    }
+    const details = buildDayDetails(date, people, info, holidayName);
+
+    el.daySheetHoliday.textContent = details.holiday;
+    el.daySheetHoliday.hidden = !details.holiday;
+    el.daySheetTitle.textContent = details.title;
+    el.daySheetSummary.textContent = details.summary;
+    el.daySheetGroups.replaceChildren();
+    for (const group of details.groups)
+    {
+        const term = document.createElement('dt');
+        term.className = 'g-' + group.key;
+        term.textContent = group.label;
+        const names = document.createElement('dd');
+        names.textContent = group.names;
+        el.daySheetGroups.appendChild(term);
+        el.daySheetGroups.appendChild(names);
+    }
+    el.daySheet.hidden = false;
 }
 
 
@@ -763,7 +928,64 @@ function renderAll()
     renderAllMonths();
     renderAllStates();
     renderAllPeople();
+    renderAllFiltersToggle();
     renderAllGrid();
+}
+
+
+// On phones the state and people filters fold away; the button says how many things they are hiding.
+function renderAllFiltersToggle()
+{
+    let hidden = 0;
+    for (const key of Object.keys(STATE_LABELS))
+    {
+        if (!state.allStates.has(key))
+        {
+            hidden++;
+        }
+    }
+    for (const person of state.group.pessoas)
+    {
+        if (state.allHiddenPeople.has(person.id))
+        {
+            hidden++;
+        }
+    }
+    let label = 'Filtros';
+    if (hidden === 1)
+    {
+        label = 'Filtros · 1 oculto';
+    }
+    else if (hidden > 1)
+    {
+        label = 'Filtros · ' + hidden + ' ocultos';
+    }
+    el.allFiltersToggle.textContent = label;
+    el.allFiltersToggle.setAttribute('aria-expanded', String(el.allFilters.classList.contains('open')));
+}
+
+
+// Keeps the chosen month fully visible inside the sideways-scrolling strip, without moving the page.
+function revealActiveMonth()
+{
+    const strip = el.allMonths;
+    const pill = strip.querySelector('[aria-checked="true"]');
+    if (!pill || strip.clientWidth === 0)
+    {
+        return;
+    }
+    const margin = 20;                                          // clears the faded edge of the strip
+    const left = pill.offsetLeft;
+    const right = left + pill.offsetWidth;
+    if (left - margin < strip.scrollLeft)
+    {
+        strip.scrollLeft = left - margin;
+        return;
+    }
+    if (right + margin > strip.scrollLeft + strip.clientWidth)
+    {
+        strip.scrollLeft = right + margin - strip.clientWidth;
+    }
 }
 
 
@@ -793,6 +1015,7 @@ function renderAllMonths()
         pill.setAttribute('aria-checked', String(m === state.allMonth));
         el.allMonths.appendChild(pill);
     }
+    revealActiveMonth();
 }
 
 
@@ -1028,32 +1251,6 @@ function buildAllFoot(people, dates, columnClass, index)
 
 // #region Drag selection
 
-// Past days are never part of a selection.
-function dateRange(a, b)
-{
-    let from = a;
-    let to = b;
-    if (from > to)
-    {
-        from = b;
-        to = a;
-    }
-    const today = todayIso();
-    if (from < today)
-    {
-        from = today;
-    }
-    const dates = [];
-    let current = from;
-    while (current <= to && dates.length <= MAX_SELECTION)
-    {
-        dates.push(current);
-        current = addDays(current, 1);
-    }
-    return dates;
-}
-
-
 function paintSelection()
 {
     let from = '';
@@ -1067,7 +1264,20 @@ function paintSelection()
     {
         const inside = state.drag !== null && cell.dataset.date >= from && cell.dataset.date <= to;
         cell.classList.toggle('selecting', inside);
+        cell.classList.toggle('tap-start', cell.dataset.date === state.tapStart);
     }
+}
+
+
+function clearTapStart()
+{
+    if (!state.tapStart)
+    {
+        return;
+    }
+    state.tapStart = '';
+    paintSelection();
+    renderToolbar();
 }
 
 
@@ -1082,8 +1292,14 @@ function dayAtPoint(x, y)
 }
 
 
+// Only the mouse drags. Touch and pen must stay free to scroll, so they select with two taps (onCalendarClick).
 function onPointerDown(event)
 {
+    state.lastPointer = event.pointerType;
+    if (event.pointerType !== 'mouse')
+    {
+        return;
+    }
     if (state.view !== 'me')
     {
         return;
@@ -1120,13 +1336,48 @@ function onPointerMove(event)
 }
 
 
+// The browser fires click only for a tap, never at the end of a scroll, which is what keeps scrolling safe.
+function onCalendarClick(event)
+{
+    const cell = event.target.closest('.day');
+    if (!cell || cell.classList.contains('past'))
+    {
+        return;
+    }
+    // In the group view any click or tap opens the day panel; there is nothing to mark there.
+    if (state.view === 'group')
+    {
+        openDaySheet(cell.dataset.date);
+        return;
+    }
+    if (state.lastPointer === 'mouse')
+    {
+        return;
+    }
+    if (!state.me)
+    {
+        openLogin(false);
+        return;
+    }
+
+    const result = tapDay(state.tapStart, cell.dataset.date);
+    state.tapStart = result.pending || '';
+    paintSelection();
+    renderToolbar();
+    if (result.range)
+    {
+        applySelection(dateRange(result.range[0], result.range[1], todayIso(), MAX_SELECTION));
+    }
+}
+
+
 function onPointerUp()
 {
     if (!state.drag)
     {
         return;
     }
-    const dates = dateRange(state.drag.anchor, state.drag.current);
+    const dates = dateRange(state.drag.anchor, state.drag.current, todayIso(), MAX_SELECTION);
     state.drag = null;
     applySelection(dates);
 }
@@ -1184,6 +1435,43 @@ function closeDrawer()
     el.drawer.setAttribute('aria-hidden', 'true');
     el.drawerBackdrop.hidden = true;
     el.menuOpen.setAttribute('aria-expanded', 'false');
+}
+
+
+// Phones show one month per screen, so open on today's month instead of a January that is already past.
+function scrollToCurrentMonth(smooth)
+{
+    if (state.page !== 'calendario' || !window.matchMedia('(max-width: 760px)').matches)
+    {
+        return;
+    }
+    if (state.year !== new Date().getFullYear())
+    {
+        window.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' });
+        return;
+    }
+    const month = el.calendar.children[new Date().getMonth()];
+    if (!month)
+    {
+        return;
+    }
+    const top = month.getBoundingClientRect().top + window.scrollY - el.top.offsetHeight - 12;
+    window.scrollTo({ top: top, behavior: smooth ? 'smooth' : 'auto' });
+}
+
+
+// The link may be opened on another page, and a suggestion card already picks its own scroll target.
+function openOnTodayOnce()
+{
+    if (state.openedOnToday || state.page !== 'calendario')
+    {
+        return;
+    }
+    state.openedOnToday = true;
+    if (!state.scrollTo)
+    {
+        scrollToCurrentMonth(false);
+    }
 }
 
 
@@ -1313,6 +1601,9 @@ async function onAddPerson(event)
 function bindEvents()
 {
     el.calendar.addEventListener('pointerdown', onPointerDown);
+    el.calendar.addEventListener('click', onCalendarClick);
+    el.tapCancel.addEventListener('click', clearTapStart);
+    el.daySheetClose.addEventListener('click', closeDaySheet);
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', () =>
@@ -1326,6 +1617,7 @@ function bindEvents()
         button.addEventListener('click', () =>
         {
             state.active = button.dataset.state;
+            clearTapStart();
             for (const other of document.querySelectorAll('.state-btn'))
             {
                 other.setAttribute('aria-pressed', String(other === button));
@@ -1338,6 +1630,8 @@ function bindEvents()
         tab.addEventListener('click', () =>
         {
             state.view = tab.dataset.view;
+            state.tapStart = '';
+            state.sheetDate = '';
             render();
         });
     }
@@ -1356,6 +1650,11 @@ function bindEvents()
     {
         state.allHiddenPeople.clear();
         renderAll();
+    });
+    el.allFiltersToggle.addEventListener('click', () =>
+    {
+        el.allFilters.classList.toggle('open');
+        renderAllFiltersToggle();
     });
     document.getElementById('all-people-none').addEventListener('click', () =>
     {
@@ -1380,16 +1679,25 @@ function bindEvents()
     });
     document.addEventListener('keydown', (event) =>
     {
-        if (event.key === 'Escape' && el.drawer.classList.contains('open'))
+        if (event.key !== 'Escape')
+        {
+            return;
+        }
+        if (el.drawer.classList.contains('open'))
         {
             closeDrawer();
+            return;
         }
+        closeDaySheet();
     });
     window.addEventListener('hashchange', () =>
     {
         state.page = pageFromHash();
+        state.tapStart = '';
+        state.sheetDate = '';
         render();
         window.scrollTo(0, 0);
+        openOnTodayOnce();
         scrollToPendingDate();
     });
 
