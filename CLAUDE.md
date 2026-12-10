@@ -19,18 +19,20 @@ Calendário partilhado para um grupo de amigos marcar dias de férias e encontra
 ## Arquitetura
 
 - HTML, CSS e JS puro em módulos ES, sem build. Única dependência: `@supabase/supabase-js@2`, carregado pelo CDN jsDelivr só quando não é demo.
-- Segurança no Supabase: RLS ativo em todas as tabelas e nenhuma política, por isso o acesso direto é negado. Todo o acesso passa por funções RPC `security definer` (`obter_grupo`, `entrar`, `adicionar_pessoa`, `remover_pessoa`, `definir_dias`) que exigem o código do grupo (`?g=` no URL) e, para escrever, a password da pessoa.
+- Segurança no Supabase: RLS ativo em todas as tabelas e nenhuma política, por isso o acesso direto é negado. Todo o acesso passa por funções RPC `security definer` (`obter_grupo`, `entrar`, `adicionar_pessoa`, `remover_pessoa`, `definir_dias`, `definir_pais`) que exigem o código do grupo (`?g=` no URL) e, para escrever, a password da pessoa.
+`definir_pais` é a exceção decidida pelo Daniel: autentica quem faz o pedido e deixa mudar o país de qualquer pessoa do mesmo grupo, sem papel de administrador.
 - Password de cada pessoa é o próprio nome, guardada como SHA-256 de `lower(trim(password))`. Serve para evitar enganos, não é segurança forte (documentado no README).
 - `supabase/schema.sql` pode ser corrido de novo sem perder dados. Não usa pgcrypto.
+- Quando o `schema.sql` muda, o Daniel tem de o correr no SQL Editor antes do merge. O site aguenta um servidor por atualizar: sem `pais`, assume Portugal.
 - Modo demo (`?demo`, ou quando `config.js` tem valores de exemplo): backend em `localStorage` em `api.js` que imita as RPCs.
 
 | Ficheiro | Papel |
 |---|---|
-| `app.js` | Estado, páginas por hash (`#calendario`, `#todos`, `#melhores`), calendário anual, arrasto (rato) ou dois toques (toque e caneta), painel do dia, login |
+| `app.js` | Estado, páginas por hash (`#calendario`, `#todos`, `#melhores`, `#definicoes`), calendário anual, arrasto (rato) ou dois toques (toque e caneta), painel do dia, feriados por país com bandeiras, login |
 | `api.js` | RPCs Supabase ou backend demo |
 | `ranking.js` | Lógica pura: disponibilidade por dia e ordenação das janelas |
 | `selection.js` | Lógica pura da seleção: intervalo de datas e marcação por dois toques |
-| `holidays.js` | Feriados nacionais de Portugal (Páscoa pelo algoritmo gregoriano anónimo; Carnaval facultativo) |
+| `holidays.js` | Feriados por país (`pessoas.pais`): Portugal (Páscoa pelo algoritmo gregoriano anónimo; Carnaval facultativo) e Inglaterra (`GB-ENG`, testado contra o gov.uk). `COUNTRIES` tem de bater certo com o `check` em `schema.sql` |
 | `tests/` | `node:test`, sem dependências |
 
 Ordenação das janelas: pessoas confirmadas desc, pessoas sem "não posso" desc, pontuação desc (marcado 1.0, posso 0.8, sem resposta 0.3, não 0), data mais cedo.

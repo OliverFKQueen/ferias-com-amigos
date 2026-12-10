@@ -19,6 +19,11 @@ create table if not exists pessoas
 
 alter table pessoas add column if not exists senha_hash text;
 
+-- Pais cujos feriados a empresa da pessoa segue. Manter em sincronia com COUNTRIES em holidays.js.
+alter table pessoas add column if not exists pais text not null default 'PT';
+alter table pessoas drop constraint if exists pessoas_pais_check;
+alter table pessoas add constraint pessoas_pais_check check (pais in ('PT', 'GB-ENG'));
+
 create table if not exists dias
 (
     pessoa_id  uuid not null references pessoas(id) on delete cascade,
@@ -105,7 +110,7 @@ begin
     return json_build_object(
         'nome', v_grupo.nome,
         'pessoas', coalesce((
-            select json_agg(json_build_object('id', p.id, 'nome', p.nome) order by lower(p.nome))
+            select json_agg(json_build_object('id', p.id, 'nome', p.nome, 'pais', p.pais) order by lower(p.nome))
             from pessoas p
             where p.grupo_id = v_grupo.id
         ), '[]'::json),
@@ -206,6 +211,25 @@ end;
 $$;
 
 
+-- Qualquer pessoa com sessao iniciada pode mudar o pais de outra do mesmo grupo (decisao do grupo:
+-- o risco e baixo e evita ter um administrador). Autentica quem faz o pedido, nao a pessoa alterada.
+create or replace function definir_pais(p_codigo text, p_pessoa_id uuid, p_senha text, p_alvo_id uuid, p_pais text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+    v_grupo uuid := _autenticar(p_codigo, p_pessoa_id, p_senha);
+begin
+    update pessoas set pais = p_pais where id = p_alvo_id and grupo_id = v_grupo;
+    if not found then
+        raise exception 'pessoa_invalida';
+    end if;
+end;
+$$;
+
+
 -- Apenas as funcoes publicas ficam expostas a chave anonima.
 revoke all on function _hash_senha(text) from public, anon, authenticated;
 revoke all on function _grupo_id(text) from public, anon, authenticated;
@@ -215,11 +239,13 @@ revoke all on function entrar(text, uuid, text) from public;
 revoke all on function adicionar_pessoa(text, text) from public;
 revoke all on function remover_pessoa(text, uuid, text) from public;
 revoke all on function definir_dias(text, uuid, text, date[], text) from public;
+revoke all on function definir_pais(text, uuid, text, uuid, text) from public;
 grant execute on function obter_grupo(text) to anon, authenticated;
 grant execute on function entrar(text, uuid, text) to anon, authenticated;
 grant execute on function adicionar_pessoa(text, text) to anon, authenticated;
 grant execute on function remover_pessoa(text, uuid, text) to anon, authenticated;
 grant execute on function definir_dias(text, uuid, text, date[], text) to anon, authenticated;
+grant execute on function definir_pais(text, uuid, text, uuid, text) to anon, authenticated;
 
 
 -- Grupo inicial. Depois de correr, ver o codigo com: select nome, codigo from grupos;

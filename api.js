@@ -1,6 +1,7 @@
 // Data access. Real backend: Supabase RPC functions from supabase/schema.sql.
 // Demo backend (?demo in the URL, or config still holds placeholders): localStorage, single browser only.
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
+import { normaliseCountry, DEFAULT_COUNTRY } from './holidays.js';
 
 const DEMO_KEY = 'ferias.demo.v2';                                          // v2: seeded names + passwords
 export const BASE_NAMES = ['Afonso', 'Bia', 'Shadow', 'Saruga', 'VK', 'Aara', 'Lucas', 'Marta', 'Daniel', 'Fabio', 'Marcelo'];
@@ -66,6 +67,19 @@ function translateError(message)
     {
         return 'Seleção demasiado grande.';
     }
+    if (message.includes('pessoa_invalida'))
+    {
+        return 'Essa pessoa já não está no grupo.';
+    }
+    if (message.includes('pessoas_pais_check'))
+    {
+        return 'País desconhecido.';
+    }
+    // The site was updated before supabase/schema.sql was run again.
+    if (message.includes('definir_pais'))
+    {
+        return 'O servidor ainda não aceita países. Corre de novo o supabase/schema.sql no Supabase.';
+    }
     return message || 'Erro desconhecido.';
 }
 
@@ -126,7 +140,7 @@ function demoBackend()
                 const pessoas = [];
                 for (const p of state.pessoas)
                 {
-                    pessoas.push({ id: p.id, nome: p.nome });
+                    pessoas.push({ id: p.id, nome: p.nome, pais: p.pais || DEFAULT_COUNTRY });
                 }
                 return { nome: state.nome, pessoas: pessoas, dias: state.dias };
             }
@@ -163,6 +177,22 @@ function demoBackend()
                 authenticate(state, args.p_pessoa_id, args.p_senha);
                 state.pessoas = state.pessoas.filter((p) => p.id !== args.p_pessoa_id);
                 state.dias = state.dias.filter((d) => d.pessoa_id !== args.p_pessoa_id);
+                save(state);
+                return null;
+            }
+            case 'definir_pais':
+            {
+                authenticate(state, args.p_pessoa_id, args.p_senha);
+                if (normaliseCountry(args.p_pais) !== args.p_pais)
+                {
+                    throw new Error(translateError('pessoas_pais_check'));
+                }
+                const target = state.pessoas.find((p) => p.id === args.p_alvo_id);
+                if (!target)
+                {
+                    throw new Error(translateError('pessoa_invalida'));
+                }
+                target.pais = args.p_pais;
                 save(state);
                 return null;
             }
@@ -225,4 +255,11 @@ export function removePerson(code, personId, password)
 export function setDays(code, personId, password, dates, estado)
 {
     return call('definir_dias', { p_codigo: code, p_pessoa_id: personId, p_senha: password, p_datas: dates, p_estado: estado });
+}
+
+
+// Any logged-in member may change anyone's country; the caller authenticates, not the person changed.
+export function setCountry(code, personId, password, targetId, country)
+{
+    return call('definir_pais', { p_codigo: code, p_pessoa_id: personId, p_senha: password, p_alvo_id: targetId, p_pais: country });
 }

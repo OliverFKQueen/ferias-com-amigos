@@ -26,8 +26,9 @@
     --past: #f4f4f5;
     --weekend: #e6e9f2;
     --weekend-ink: #4b5577;
-    --holiday: #f59e0b;
-    --holiday-optional: #fcd9a0;
+    --holiday-bg: #fdecc8;
+    --holiday-ink: #92400e;
+    --holiday-line: #f5c46b;
     --past-ink: #d4d4d8;
     --focus: #f59e0b;
     --radius: 16px;
@@ -75,6 +76,8 @@ button
     color: #fff;
     font-weight: 500;
     transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    /* Mobile browsers paint a square highlight on tap that ignores the rounded corners. */
+    -webkit-tap-highlight-color: transparent;
 }
 
 button.ghost
@@ -649,28 +652,27 @@ input
     color: var(--weekend-ink);
 }
 
-/* Holidays: amber corner; Carnaval (optional) gets a lighter one. Survives every state colour. */
-.day.holiday::before, .day.holiday-optional::before
-{
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 0;
-    height: 0;
-    border-top: 11px solid var(--holiday);
-    border-right: 11px solid transparent;
-    border-top-left-radius: 9px;
-}
-
-.day.holiday-optional::before
-{
-    border-top-color: var(--holiday-optional);
-}
-
+/* Holidays: warm tint plus the country's flag in the corner. The flag survives every state and heat colour;
+   the tint only shows where no state colour sits on top. Carnaval (optional) keeps a faded flag and no tint. */
 .day.holiday
 {
+    background: var(--holiday-bg);
+    color: var(--holiday-ink);
     font-weight: 700;
+}
+
+.day .flags
+{
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    pointer-events: none;
+}
+
+/* Small cells: nudge the number down so it never sits under the flag. Percentage padding follows the cell width. */
+.day:has(> .flags)
+{
+    padding-top: 20%;
 }
 
 .day.past
@@ -815,12 +817,19 @@ body:has(.day-sheet:not([hidden])) .page
 
 .day-sheet-holiday
 {
-    margin: 0 0 4px;
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: #b45309;
+    display: grid;
+    gap: 4px;
+    margin: 0 0 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--holiday-ink);
+}
+
+.day-sheet-holiday span
+{
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
 }
 
 .day-sheet-groups
@@ -1302,19 +1311,72 @@ body:has(.day-sheet:not([hidden])) .page
     background: var(--weekend);
 }
 
-.lg-holiday::before, .lg-holiday-optional::before
+.cal-legend .legend-holidays
 {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    border-top: 9px solid var(--holiday);
-    border-right: 9px solid transparent;
+    display: contents;
 }
 
-.lg-holiday-optional::before
+
+/* Flags, drawn from inline SVG because flag emoji show as two letters on Windows. */
+
+.flag
 {
-    border-top-color: var(--holiday-optional);
+    display: inline-block;
+    flex-shrink: 0;
+    width: 16px;
+    height: 11px;
+    border-radius: 2px;
+    background-size: 100% 100%;
+    box-shadow: 0 0 0 0.5px rgba(17, 17, 19, 0.28);
+    vertical-align: middle;
+}
+
+.flag.optional
+{
+    opacity: 0.45;
+}
+
+.flag-PT
+{
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'%3E%3Crect width='30' height='20' fill='%23da291c'/%3E%3Crect width='12' height='20' fill='%23046a38'/%3E%3Ccircle cx='12' cy='10' r='4.6' fill='none' stroke='%23ffe900' stroke-width='1.6'/%3E%3Cpath d='M10.2 7.6h3.6v3a1.8 1.8 0 0 1-3.6 0z' fill='%23fff' stroke='%23da291c' stroke-width='0.7'/%3E%3C/svg%3E");
+}
+
+.flag-GB-ENG
+{
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'%3E%3Crect width='30' height='20' fill='%23fff'/%3E%3Crect x='12.5' width='5' height='20' fill='%23ce1124'/%3E%3Crect y='7.5' width='30' height='5' fill='%23ce1124'/%3E%3C/svg%3E");
+}
+
+/* Two countries on one day: the flags overlap like cards so they fit a small calendar cell. */
+.flags
+{
+    display: inline-flex;
+}
+
+.flags .flag + .flag
+{
+    margin-left: -6px;
+    box-shadow: 0 0 0 1px #fff;
+}
+
+.day .flag
+{
+    width: 13px;
+    height: 9px;
+}
+
+@media (max-width: 760px)
+{
+    .day .flags
+    {
+        top: 4px;
+        left: 4px;
+    }
+
+    .day .flag
+    {
+        width: 16px;
+        height: 11px;
+    }
 }
 
 
@@ -1559,6 +1621,32 @@ body:has(.day-sheet:not([hidden])) .page
     background: var(--weekend);
 }
 
+/* Only the people whose company has that holiday get the tint, so mixed groups read at a glance. */
+.all-grid .cell.holiday
+{
+    background: var(--holiday-bg);
+    box-shadow: inset 0 0 0 1px var(--holiday-line);
+}
+
+.all-grid .day-col.holiday
+{
+    background: var(--holiday-bg);
+    color: var(--holiday-ink);
+}
+
+.all-grid .day-col .flags
+{
+    display: flex;
+    justify-content: center;
+    margin-bottom: 2px;
+}
+
+.all-grid .day-col .flag
+{
+    width: 13px;
+    height: 9px;
+}
+
 .all-grid .cell.s-marcado { background: var(--marcado); }
 .all-grid .cell.s-posso   { background: var(--posso); }
 .all-grid .cell.s-nao     { background: var(--nao); box-shadow: inset 0 0 0 1px #fca5a5; }
@@ -1568,20 +1656,6 @@ body:has(.day-sheet:not([hidden])) .page
     opacity: 0.35;
 }
 
-.all-grid .day-col.holiday::before, .all-grid .day-col.holiday-optional::before
-{
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    border-top: 9px solid var(--holiday);
-    border-right: 9px solid transparent;
-}
-
-.all-grid .day-col.holiday-optional::before
-{
-    border-top-color: var(--holiday-optional);
-}
 
 @media (hover: hover)
 {
@@ -1676,4 +1750,96 @@ body:has(.day-sheet:not([hidden])) .page
         width: 40px;
         height: 40px;
     }
+}
+
+
+/* Definições */
+
+.settings-card
+{
+    max-width: 560px;
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 20px 22px 10px;
+    box-shadow: var(--shadow);
+}
+
+.settings-card h3
+{
+    margin: 0 0 6px;
+    font-size: 1.05rem;
+}
+
+.settings-card .sub
+{
+    margin: 0 0 12px;
+    line-height: 1.45;
+}
+
+.settings-hint
+{
+    margin: 0 0 12px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--holiday-ink);
+}
+
+.settings-people
+{
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.settings-row
+{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+}
+
+.settings-row label
+{
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.settings-name
+{
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.settings-row.me .settings-name
+{
+    font-weight: 700;
+    color: var(--accent);
+}
+
+.settings-row small
+{
+    font-size: 0.75rem;
+    color: var(--muted);
+}
+
+.settings-row select
+{
+    min-height: 40px;
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    cursor: pointer;
+}
+
+.settings-row select:disabled
+{
+    color: var(--muted);
+    cursor: not-allowed;
 }

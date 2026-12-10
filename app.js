@@ -1,6 +1,6 @@
-import { getGroup, login, addPerson, setDays, isDemo } from './api.js';
+import { getGroup, login, addPerson, setDays, setCountry, isDemo } from './api.js';
 import { rankWindows, dayAvailability, addDays, toIso } from './ranking.js';
-import { portugueseHolidays } from './holidays.js';
+import { COUNTRIES, countryName, normaliseCountry, holidaysForCountries } from './holidays.js';
 import { dateRange, tapDay } from './selection.js';
 
 const POLL_MS = 60000;
@@ -8,7 +8,7 @@ const MAX_SELECTION = 400;                                      // matches the g
 const YEARS_AHEAD = 2;                                          // year picker: current year + 2
 const LENGTHS = [3, 5, 7, 10, 14];
 const MAX_CARDS = 9;
-const PAGES = ['calendario', 'todos', 'melhores'];             // hash routes; the first is the default
+const PAGES = ['calendario', 'todos', 'melhores', 'definicoes'];   // hash routes; the first is the default
 const STATE_LABELS = { marcado: 'Férias marcadas', posso: 'Posso tirar', nao: 'Não posso' };
 const WEEKDAYS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];                       // Monday-first header
 const WEEKDAY_NAMES = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];     // indexed by getDay()
@@ -67,6 +67,11 @@ const el =
     pageCalendario: document.getElementById('page-calendario'),
     pageMelhores: document.getElementById('page-melhores'),
     pageTodos: document.getElementById('page-todos'),
+    pageDefinicoes: document.getElementById('page-definicoes'),
+    settingsPeople: document.getElementById('settings-people'),
+    settingsHint: document.getElementById('settings-hint'),
+    calLegendHolidays: document.getElementById('cal-legend-holidays'),
+    allLegendHolidays: document.getElementById('all-legend-holidays'),
     allMonths: document.getElementById('all-months'),
     allStates: document.getElementById('all-states'),
     allPeople: document.getElementById('all-people'),
@@ -211,6 +216,148 @@ function rangeForYear()
         from = today;
     }
     return { from: from, to: state.year + '-12-31' };
+}
+
+// #endregion
+
+
+// #region Holidays
+
+function countryOf(person)
+{
+    return normaliseCountry(person ? person.pais : '');
+}
+
+
+function countriesOf(people)
+{
+    const codes = [];
+    for (const person of people)
+    {
+        codes.push(countryOf(person));
+    }
+    return codes;
+}
+
+
+// "Os meus dias" shows the holidays of my own company; shared views show every country in the group.
+function calendarCountries()
+{
+    if (state.view === 'me')
+    {
+        return [countryOf(findPerson(state.me))];
+    }
+    return countriesOf(state.group.pessoas);
+}
+
+
+function holidayName(holiday)
+{
+    if (holiday.optional)
+    {
+        return holiday.name + ' (facultativo)';
+    }
+    return holiday.name;
+}
+
+
+// With a single country in view its name adds nothing; with several, each line says whose holiday it is.
+function holidayLines(list, withCountry)
+{
+    const lines = [];
+    for (const holiday of list)
+    {
+        if (withCountry)
+        {
+            lines.push(countryName(holiday.country) + ': ' + holidayName(holiday));
+        }
+        else
+        {
+            lines.push(holidayName(holiday));
+        }
+    }
+    return lines;
+}
+
+
+function allOptional(list)
+{
+    for (const holiday of list)
+    {
+        if (!holiday.optional)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+
+// Drawn in CSS from inline SVG: flag emoji render as two letters on Windows.
+function makeFlag(country, optional)
+{
+    const flag = document.createElement('i');
+    flag.className = 'flag flag-' + country;
+    if (optional)
+    {
+        flag.classList.add('optional');
+    }
+    flag.setAttribute('aria-hidden', 'true');
+    return flag;
+}
+
+
+function makeFlags(list)
+{
+    const box = document.createElement('span');
+    box.className = 'flags';
+    for (const holiday of list)
+    {
+        box.appendChild(makeFlag(holiday.country, holiday.optional));
+    }
+    return box;
+}
+
+
+function uniqueCountries(codes)
+{
+    const wanted = new Set(codes);
+    const ordered = [];
+    for (const country of COUNTRIES)
+    {
+        if (wanted.has(country.code))
+        {
+            ordered.push(country.code);
+        }
+    }
+    return ordered;
+}
+
+
+// One entry per country in view, plus Carnaval whenever Portugal is one of them.
+function renderHolidayLegend(container, codes)
+{
+    container.replaceChildren();
+    const countries = uniqueCountries(codes);
+    for (const country of countries)
+    {
+        const item = document.createElement('span');
+        item.appendChild(makeFlag(country, false));
+        let label = 'Feriado';
+        if (countries.length > 1)
+        {
+            label = 'Feriado em ' + countryName(country);
+        }
+        item.appendChild(document.createTextNode(label));
+        container.appendChild(item);
+    }
+    if (countries.includes('PT'))
+    {
+        const item = document.createElement('span');
+        item.appendChild(makeFlag('PT', true));
+        item.appendChild(document.createTextNode('Carnaval (facultativo)'));
+        container.appendChild(item);
+    }
 }
 
 // #endregion
@@ -369,6 +516,7 @@ function render()
     renderDaySheet();
     renderSuggestions();
     renderAll();
+    renderSettings();
 }
 
 
@@ -489,8 +637,10 @@ function renderCalendar()
         myDays: myDays,
         availability: dayAvailability(people, state.group.dias),
         today: todayIso(),
-        holidays: portugueseHolidays(state.year)
+        holidays: holidaysForCountries(calendarCountries(), state.year),
+        severalCountries: uniqueCountries(calendarCountries()).length > 1
     };
+    renderHolidayLegend(el.calLegendHolidays, calendarCountries());
 
     el.calendar.replaceChildren();
     for (let m = 0; m < 12; m++)
@@ -563,11 +713,19 @@ function renderDay(date, context)
     {
         cell.classList.add('today');
     }
-    const holiday = context.holidays.get(date);
-    if (holiday)
+    const holidays = context.holidays.get(date);
+    if (holidays)
     {
-        cell.classList.add(holiday.optional ? 'holiday-optional' : 'holiday');
-        cell.dataset.holiday = holiday.optional ? holiday.name + ' (facultativo)' : holiday.name;
+        if (allOptional(holidays))
+        {
+            cell.classList.add('holiday-optional');
+        }
+        else
+        {
+            cell.classList.add('holiday');
+        }
+        cell.appendChild(makeFlags(holidays));
+        cell.dataset.holiday = holidayLines(holidays, context.severalCountries).join('\n');
         cell.title = cell.dataset.holiday;
     }
     if (date < context.today)
@@ -740,16 +898,20 @@ function renderDaySheet()
     }
     const people = state.group.pessoas;
     const info = dayAvailability(people, state.group.dias).get(date);
-    const holiday = portugueseHolidays(state.year).get(date);
-    let holidayName = '';
-    if (holiday)
-    {
-        holidayName = holiday.optional ? holiday.name + ' (facultativo)' : holiday.name;
-    }
-    const details = buildDayDetails(date, people, info, holidayName);
+    const countries = countriesOf(people);
+    const holidays = holidaysForCountries(countries, state.year).get(date) || [];
+    const several = uniqueCountries(countries).length > 1;
+    const details = buildDayDetails(date, people, info, holidayLines(holidays, several).join('\n'));
 
-    el.daySheetHoliday.textContent = details.holiday;
-    el.daySheetHoliday.hidden = !details.holiday;
+    el.daySheetHoliday.replaceChildren();
+    for (const holiday of holidays)
+    {
+        const line = document.createElement('span');
+        line.appendChild(makeFlag(holiday.country, holiday.optional));
+        line.appendChild(document.createTextNode(holidayLines([holiday], several)[0]));
+        el.daySheetHoliday.appendChild(line);
+    }
+    el.daySheetHoliday.hidden = holidays.length === 0;
     el.daySheetTitle.textContent = details.title;
     el.daySheetSummary.textContent = details.summary;
     el.daySheetGroups.replaceChildren();
@@ -1086,7 +1248,9 @@ function renderAllGrid()
     {
         index.set(d.pessoa_id + '|' + d.data, d.estado);
     }
-    const holidays = portugueseHolidays(state.year);
+    // Each row shows its own person's holidays; the header shows every country among the people listed.
+    const holidays = holidaysForCountries(countriesOf(people), state.year);
+    const several = uniqueCountries(countriesOf(people)).length > 1;
     const today = todayIso();
     const dates = [];
     let date = firstOfMonth(state.year, state.allMonth);
@@ -1107,10 +1271,6 @@ function renderAllGrid()
         {
             classes.push('weekend');
         }
-        if (holidays.has(d))
-        {
-            classes.push(holidays.get(d).optional ? 'holiday-optional' : 'holiday');
-        }
         if (d < today)
         {
             classes.push('past');
@@ -1122,7 +1282,8 @@ function renderAllGrid()
         columnClass.push(classes.join(' '));
     }
 
-    grid.appendChild(buildAllHead(dates, columnClass, holidays));
+    renderHolidayLegend(el.allLegendHolidays, countriesOf(people));
+    grid.appendChild(buildAllHead(dates, columnClass, holidays, several));
 
     const body = document.createElement('tbody');
     if (people.length === 0)
@@ -1140,14 +1301,14 @@ function renderAllGrid()
 
     for (const person of people)
     {
-        body.appendChild(buildAllRow(person, dates, columnClass, index));
+        body.appendChild(buildAllRow(person, dates, columnClass, index, holidays));
     }
     grid.appendChild(body);
     grid.appendChild(buildAllFoot(people, dates, columnClass, index));
 }
 
 
-function buildAllHead(dates, columnClass, holidays)
+function buildAllHead(dates, columnClass, holidays, several)
 {
     const head = document.createElement('thead');
     const row = document.createElement('tr');
@@ -1165,9 +1326,12 @@ function buildAllHead(dates, columnClass, holidays)
         letter.textContent = WEEKDAYS[(weekday + 6) % 7];
         th.appendChild(letter);
         th.appendChild(document.createTextNode(String(Number(dates[i].slice(8)))));
-        if (holidays.has(dates[i]))
+        const list = holidays.get(dates[i]);
+        if (list)
         {
-            th.title = holidays.get(dates[i]).name;
+            th.classList.add(allOptional(list) ? 'holiday-optional' : 'holiday');
+            th.appendChild(makeFlags(list));
+            th.title = holidayLines(list, several).join('\n');
         }
         row.appendChild(th);
     }
@@ -1176,7 +1340,7 @@ function buildAllHead(dates, columnClass, holidays)
 }
 
 
-function buildAllRow(person, dates, columnClass, index)
+function buildAllRow(person, dates, columnClass, index, holidays)
 {
     const row = document.createElement('tr');
     if (person.id === state.me)
@@ -1193,15 +1357,42 @@ function buildAllRow(person, dates, columnClass, index)
     {
         const cell = document.createElement('td');
         cell.className = 'cell ' + columnClass[i];
+        const own = ownHoliday(holidays.get(dates[i]), countryOf(person));
+        if (own)
+        {
+            cell.classList.add(own.optional ? 'holiday-optional' : 'holiday');
+            cell.title = person.nome + ' · ' + holidayName(own);
+        }
         const estado = index.get(person.id + '|' + dates[i]);
         if (estado && state.allStates.has(estado))
         {
             cell.classList.add('s-' + estado);
             cell.title = person.nome + ' · ' + formatDate(dates[i]) + ' · ' + STATE_LABELS[estado];
+            if (own)
+            {
+                cell.title += ' · ' + holidayName(own);
+            }
         }
         row.appendChild(cell);
     }
     return row;
+}
+
+
+function ownHoliday(list, country)
+{
+    if (!list)
+    {
+        return null;
+    }
+    for (const holiday of list)
+    {
+        if (holiday.country === country)
+        {
+            return holiday;
+        }
+    }
+    return null;
 }
 
 
@@ -1244,6 +1435,124 @@ function buildAllFoot(people, dates, columnClass, index)
     }
     foot.appendChild(row);
     return foot;
+}
+
+// #endregion
+
+
+// #region Definições
+
+// Anyone logged in may change anyone's country (agreed with the group: low stakes, no admin role needed).
+function renderSettings()
+{
+    const me = findPerson(state.me);
+    el.settingsHint.hidden = Boolean(me);
+
+    // The 60 s poll re-renders everything: rebuilding a select the user has open would close it under their finger.
+    if (el.settingsPeople.contains(document.activeElement) && !state.saving)
+    {
+        return;
+    }
+    el.settingsPeople.replaceChildren();
+
+    // Me first: changing my own company is the common case.
+    const people = [];
+    if (me)
+    {
+        people.push(me);
+    }
+    for (const person of state.group.pessoas)
+    {
+        if (person !== me)
+        {
+            people.push(person);
+        }
+    }
+
+    for (const person of people)
+    {
+        el.settingsPeople.appendChild(buildSettingsRow(person, Boolean(me)));
+    }
+}
+
+
+function buildSettingsRow(person, canEdit)
+{
+    const row = document.createElement('li');
+    row.className = 'settings-row';
+    if (person.id === state.me)
+    {
+        row.classList.add('me');
+    }
+
+    const country = countryOf(person);
+    const label = document.createElement('label');
+    label.htmlFor = 'country-' + person.id;
+    label.appendChild(makeFlag(country, false));
+    const name = document.createElement('span');
+    name.className = 'settings-name';
+    name.textContent = person.nome;
+    label.appendChild(name);
+    if (person.id === state.me)
+    {
+        const you = document.createElement('small');
+        you.textContent = 'tu';
+        label.appendChild(you);
+    }
+    row.appendChild(label);
+
+    const select = document.createElement('select');
+    select.id = 'country-' + person.id;
+    select.disabled = !canEdit || state.saving;
+    for (const option of COUNTRIES)
+    {
+        const item = document.createElement('option');
+        item.value = option.code;
+        item.textContent = option.name;
+        item.selected = option.code === country;
+        select.appendChild(item);
+    }
+    select.addEventListener('change', () =>
+    {
+        changeCountry(person, select.value);
+    });
+    row.appendChild(select);
+    return row;
+}
+
+
+async function changeCountry(person, country)
+{
+    const previous = person.pais;
+    person.pais = country;
+    state.saving = true;
+    render();
+    try
+    {
+        await setCountry(code, state.me, state.password, person.id, country);
+        showMessage('');
+    }
+    catch (error)
+    {
+        person.pais = previous;
+        showMessage('Não foi possível guardar: ' + error.message);
+        if (error.message.startsWith('Password errada'))
+        {
+            logout();
+            openLogin(false);
+        }
+    }
+    finally
+    {
+        state.saving = false;
+        render();
+        // The list was rebuilt (and disabled) while saving; keep keyboard users on the select they just changed.
+        const select = document.getElementById('country-' + person.id);
+        if (select)
+        {
+            select.focus();
+        }
+    }
 }
 
 // #endregion
@@ -1403,6 +1712,7 @@ function renderPage()
     el.pageCalendario.hidden = state.page !== 'calendario';
     el.pageMelhores.hidden = state.page !== 'melhores';
     el.pageTodos.hidden = state.page !== 'todos';
+    el.pageDefinicoes.hidden = state.page !== 'definicoes';
     for (const link of document.querySelectorAll('.nav-link'))
     {
         const current = link.dataset.page === state.page;
